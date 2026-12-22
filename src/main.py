@@ -18,28 +18,40 @@ CUSTOMER_PROBLEM = re.compile(
     r"problem|issue|fault|defect|broken|damaged|leaks?|complaint|injur(?:y|ed)|sick|"
     r"(?:doesn['’]t|didn['’]t|stopped) work(?:ing)?)\b", re.I,
 )
-SALES_OFFER = re.compile(r"\bshow you (?:a demo|how we (?:can|could) (?:cut|reduce|improve|automate))\b", re.I)
-STATUS_ASK = (
-    r"(?:status(?: please)?|any update|(?:please |(?:could|can) you )?(?:confirm|share|check|tell me) "
-    r"(?:the )?(?:status|(?:visit |service |appointment )?date)|"
-    r"when (?:is|will) (?:my |the )?(?:service|visit|appointment|technician)(?: happen| arrive| come)?|"
-    r"is it (?:confirmed for )?(?:today|tomorrow)(?: or not)?|kab hoga(?: please batao)?)"
-)
-TICKET_PHRASE = r"(?:(?:my )?ticket |(?:my )?service(?: request)? )?<ref>"
+SALES_PHRASES = ["show you a demo"] + [
+    f"show you how we {modal} {action}"
+    for modal in ("can", "could")
+    for action in ("cut", "reduce", "improve", "automate")
+]
+# Match complete phrases so, for example, "a demolition" cannot count as "a demo".
+SALES_OFFER = re.compile(r"\b(?:" + "|".join(map(re.escape, SALES_PHRASES)) + r")\b", re.I)
+
+STATUS_HEADINGS = {
+    "service", "service request", "service date", "visit date", "appointment date", "technician visit",
+    "status", "status update", "status update needed", "status please", "status of my service request",
+    "service request status", "service request status update", "service request status update needed",
+    "service request status please", "service request status of my service request",
+}
+STATUS_QUESTIONS = {
+    "status", "status please", "any update", "kab hoga", "kab hoga please batao",
+    "is it today", "is it tomorrow", "is it today or not", "is it tomorrow or not",
+    "is it confirmed for today", "is it confirmed for tomorrow",
+    "is it confirmed for today or not", "is it confirmed for tomorrow or not",
+}
+SERVICE_TOPICS = {"service", "visit", "appointment", "technician"}
+STATUS_DETAILS = {"status", "date", "visit date", "service date", "appointment date"}
+
+# Ticket placement and optional context are checked separately from the question.
+TICKET_PHRASE = r"(?:(?:my )?(?:ticket|service(?: request)?) )?<ref>"
 BOOKING_DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|yesterday)"
-STATUS_SUBJECT = re.compile(
-    rf"(?:service(?: request)?|(?:service request )?status(?: update(?: needed)?| please| of my service request)?|"
-    rf"(?:service|visit|appointment) date|technician visit|{STATUS_ASK})"
-    rf"(?: (?:for )?{TICKET_PHRASE})?[?.]?", re.I,
-)
-STATUS_BODY = re.compile(
-    rf"(?:(?:hi|hello)[,!.]? )?(?:{TICKET_PHRASE}(?: again)?\s*[-,.:]?\s+{STATUS_ASK}|"
-    rf"{STATUS_ASK}(?: (?:for|of) {TICKET_PHRASE})?|(?:can|could) you tell me when {TICKET_PHRASE} is scheduled)[?.]?"
-    rf"(?:[,.]? (?:it was )?booked on {BOOKING_DAY}[.]?)?"
-    r"(?: I need to (?:take leave|take time off) from work[.]?)?"
-    r"(?: (?:thanks|thank you)(?:, (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)?))?[!.]?)?",
-    re.I,
-)
+SUBJECT_TICKET = re.compile(rf" (?:for )?{TICKET_PHRASE}$", re.I)
+LEADING_TICKET = re.compile(rf"^{TICKET_PHRASE}(?: again)?\s*[-,.:]?\s+", re.I)
+TRAILING_TICKET = re.compile(rf" (?:for|of) {TICKET_PHRASE}$", re.I)
+SCHEDULE_QUESTION = re.compile(rf"(?:can|could) you tell me when {TICKET_PHRASE} is scheduled", re.I)
+GREETING = re.compile(r"^(?:hi|hello)[,!.]? ", re.I)
+SIGN_OFF = re.compile(r" (?:thanks|thank you)(?:, (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)?))?[!.]?$", re.I)
+WORK_CONTEXT = re.compile(r" I need to (?:take leave|take time off) from work[.]?$", re.I)
+BOOKING_CONTEXT = re.compile(rf"[,.]? (?:it was )?booked on {BOOKING_DAY}[.]?$", re.I)
 
 PRIORITY_BY_QUEUE = {
     "product_safety": "critical",
@@ -180,10 +192,51 @@ def resolve_reference(email_id, references, tickets, as_of):
     return "present_unverified", evidence, preview
 
 
+def is_status_question(question):
+    if question in STATUS_QUESTIONS:
+        return True
+
+    if question.startswith(("when is ", "when will ")):
+        detail = question.split(" ", 2)[2]
+        if detail.startswith(("my ", "the ")):
+            detail = detail.split(" ", 1)[1]
+        topic, _, action = detail.partition(" ")
+        return topic in SERVICE_TOPICS and action in {"", "happen", "arrive", "come"}
+
+    for opening in ("please ", "could you ", "can you "):
+        if question.startswith(opening):
+            question = question.removeprefix(opening)
+            break
+    for request in ("confirm ", "share ", "check ", "tell me "):
+        if question.startswith(request):
+            detail = question.removeprefix(request).removeprefix("the ")
+            return detail in STATUS_DETAILS
+    return False
+
+
+def without_question_punctuation(text):
+    return text[:-1] if text.endswith(("?", ".")) else text
+
+
 def simple_status_request(email):
     subject = " ".join(REFERENCE.sub("<ref>", email["subject"]).split())
+    if subject:
+        heading = SUBJECT_TICKET.sub("", without_question_punctuation(subject)).lower()
+        if heading not in STATUS_HEADINGS and not is_status_question(heading):
+            return False
+
     body = " ".join(REFERENCE.sub("<ref>", email["body"]).split())
-    return bool((not subject or STATUS_SUBJECT.fullmatch(subject)) and STATUS_BODY.fullmatch(body))
+    body = GREETING.sub("", body)
+    for context in (SIGN_OFF, WORK_CONTEXT, BOOKING_CONTEXT):
+        body = context.sub("", body)
+    body = without_question_punctuation(body)
+    if SCHEDULE_QUESTION.fullmatch(body):
+        return True
+
+    question, used_leading_ticket = LEADING_TICKET.subn("", body)
+    if not used_leading_ticket:
+        question = TRAILING_TICKET.sub("", question)
+    return is_status_question(question.lower())
 
 
 def service_review(email, email_id, index, state):
