@@ -6,7 +6,7 @@ Kelvin Home Appliances wants its three-person team to spend less time on repetit
 
 ## Run locally
 
-Run from the repository root. The project was tested with Python 3.9.6 and uses the standard library. Setup requires a Python 3 interpreter and a copy of the repository.
+Run from the repository root. The project was tested with Python 3.9.6 and uses the standard library. Setup requires Python 3.9 or newer and a copy of the repository.
 
 ```sh
 python3 -m src.main
