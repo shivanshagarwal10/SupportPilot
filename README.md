@@ -46,7 +46,7 @@ The console checks that the generated queue matches the selected inbox. It keeps
 
 The [rollout and cost estimate](docs/rollout.md) covers reviewer time at 1,800 emails per week, controlled access, retries, and the criteria for expanding beyond a staff-reviewed pilot.
 
-Watch the [63-second terminal recording](docs/demo.gif) to see the sample run, an edited approval, a safety escalation, the saved review history, and both safety tests. The animation replays an actual terminal session.
+Download the [63-second MP4](https://raw.githubusercontent.com/shivanshagarwal10/SupportPilot/main/docs/demo.mp4) or open the [animated GIF directly](https://raw.githubusercontent.com/shivanshagarwal10/SupportPilot/main/docs/demo.gif). Both replay the same terminal session and show the sample run, an edited approval, a safety escalation, saved review history, and both safety tests.
 
 ## How it works
 
