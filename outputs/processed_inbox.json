@@ -3,42 +3,60 @@
     "input_count": 24,
     "output_count": 24,
     "decisions": {
-      "ESCALATE": 12,
-      "NEEDS_INFORMATION": 11,
+      "ESCALATE": 13,
+      "NEEDS_INFORMATION": 10,
       "NO_REPLY": 1
     },
-    "draft_count": 2,
+    "draft_count": 1,
     "sent_count": 0
   },
   "messages": [
     {
-      "email_id": "m01",
-      "source_row": 1,
-      "intent": "technician_follow_up",
-      "queue": "dispatch",
+      "email_id": "m11",
+      "source_row": 11,
+      "intent": "product_safety",
+      "queue": "product_safety",
+      "priority": "critical",
       "decision": "ESCALATE",
-      "reason": "Check the live dispatch record and contact history before replying about arrival.",
+      "reason": "Prioritize staff review under the approved product safety procedure.",
       "risk_flags": [
-        "live_eta_unverified"
+        "possible_safety_incident"
       ],
-      "reference_state": "not_checked",
+      "reference_state": "absent",
       "evidence": [],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
     },
     {
-      "email_id": "m02",
-      "source_row": 2,
-      "intent": "refund",
-      "queue": "refunds",
+      "email_id": "m01",
+      "source_row": 1,
+      "intent": "technician_follow_up",
+      "queue": "dispatch",
+      "priority": "urgent",
       "decision": "ESCALATE",
-      "reason": "Check the return and payment systems before responding about the refund.",
+      "reason": "Check the live dispatch record and contact history before replying about arrival.",
       "risk_flags": [
-        "payment_unverified"
+        "live_eta_unverified"
       ],
-      "reference_state": "not_checked",
-      "evidence": [],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m01",
+          "field": "body",
+          "value": "SR-40112"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40112",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-11",
+        "slot": "10:00-13:00"
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -48,13 +66,212 @@
       "source_row": 3,
       "intent": "repeat_repair_complaint",
       "queue": "complaints",
+      "priority": "urgent",
       "decision": "ESCALATE",
       "reason": "Review the repeat service complaint and any escalation already in progress.",
       "risk_flags": [
         "repeat_or_legal_complaint"
       ],
-      "reference_state": "not_checked",
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m03",
+          "field": "body",
+          "value": "SR-39877"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-39877",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "closed",
+        "visit_date": "2026-12-04",
+        "slot": "10:00-13:00"
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m07",
+      "source_row": 7,
+      "intent": "technician_follow_up",
+      "queue": "dispatch",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Check the live dispatch record and contact history before replying about arrival.",
+      "risk_flags": [
+        "live_eta_unverified"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m07",
+          "field": "body",
+          "value": "SR-40112"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40112",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-11",
+        "slot": "10:00-13:00"
+      },
+      "prior_same_reference": [
+        "m01"
+      ],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m08",
+      "source_row": 8,
+      "intent": "sensitive_document",
+      "queue": "privacy",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Handle the message through the approved privacy and warranty workflow.",
+      "risk_flags": [
+        "identity_information"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m08",
+          "field": "body",
+          "value": "SR-40141"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40141",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "awaiting_documents",
+        "visit_date": null,
+        "slot": null
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m13",
+      "source_row": 13,
+      "intent": "cancellation",
+      "queue": "service_changes",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Verify authorization and handle the cancellation through the service workflow.",
+      "risk_flags": [
+        "action_unverified"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m13",
+          "field": "body",
+          "value": "SR-40126"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40126",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "14:00-17:00"
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m15",
+      "source_row": 15,
+      "intent": "technician_follow_up",
+      "queue": "dispatch",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Check the live dispatch record and contact history before replying about arrival.",
+      "risk_flags": [
+        "live_eta_unverified"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m15",
+          "field": "body",
+          "value": "SR-40112"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40112",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-11",
+        "slot": "10:00-13:00"
+      },
+      "prior_same_reference": [
+        "m01",
+        "m07"
+      ],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m20",
+      "source_row": 20,
+      "intent": "technician_conduct",
+      "queue": "complaints",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Investigate the conduct and cash-payment allegation with the service team.",
+      "risk_flags": [
+        "conduct_or_payment_allegation"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m20",
+          "field": "body",
+          "value": "SR-40093"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40093",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "closed",
+        "visit_date": "2026-12-10",
+        "slot": "10:00-13:00"
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m02",
+      "source_row": 2,
+      "intent": "refund",
+      "queue": "refunds",
+      "priority": "normal",
+      "decision": "ESCALATE",
+      "reason": "Check the return and payment systems before responding about the refund.",
+      "risk_flags": [
+        "payment_unverified"
+      ],
+      "reference_state": "absent",
       "evidence": [],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -64,6 +281,7 @@
       "source_row": 4,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -79,6 +297,14 @@
           "value": "SR-40130"
         }
       ],
+      "staff_ticket": {
+        "ticket": "SR-40130",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "unassigned",
+        "visit_date": null,
+        "slot": null
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -88,6 +314,7 @@
       "source_row": 5,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -103,56 +330,14 @@
           "value": "SR-40087"
         }
       ],
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m06",
-      "source_row": 6,
-      "intent": "supplier_invoice",
-      "queue": "accounts_payable",
-      "decision": "ESCALATE",
-      "reason": "Send the invoice reminder to accounts payable for verification.",
-      "risk_flags": [
-        "supplier_payment"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m07",
-      "source_row": 7,
-      "intent": "technician_follow_up",
-      "queue": "dispatch",
-      "decision": "ESCALATE",
-      "reason": "Check the live dispatch record and contact history before replying about arrival.",
-      "risk_flags": [
-        "live_eta_unverified"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
-      "prior_same_reference": [
-        "m01"
-      ],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m08",
-      "source_row": 8,
-      "intent": "sensitive_document",
-      "queue": "privacy",
-      "decision": "ESCALATE",
-      "reason": "Handle the message through the approved privacy and warranty workflow.",
-      "risk_flags": [
-        "identity_information"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
+      "staff_ticket": {
+        "ticket": "SR-40087",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "14:00-17:00"
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -162,6 +347,7 @@
       "source_row": 9,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -177,6 +363,14 @@
           "value": "SR-40155"
         }
       ],
+      "staff_ticket": {
+        "ticket": "SR-40155",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-15",
+        "slot": "10:00-13:00"
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -186,6 +380,7 @@
       "source_row": 10,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -201,22 +396,14 @@
           "value": "SR-40102"
         }
       ],
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m11",
-      "source_row": 11,
-      "intent": "product_safety",
-      "queue": "product_safety",
-      "decision": "ESCALATE",
-      "reason": "Prioritize staff review under the approved product safety procedure.",
-      "risk_flags": [
-        "possible_safety_incident"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
+      "staff_ticket": {
+        "ticket": "SR-40102",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "awaiting_part",
+        "visit_date": null,
+        "slot": null
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -226,6 +413,7 @@
       "source_row": 12,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -241,22 +429,14 @@
           "value": "SR-40099"
         }
       ],
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m13",
-      "source_row": 13,
-      "intent": "cancellation",
-      "queue": "service_changes",
-      "decision": "ESCALATE",
-      "reason": "Verify authorization and handle the cancellation through the service workflow.",
-      "risk_flags": [
-        "action_unverified"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
+      "staff_ticket": {
+        "ticket": "SR-40099",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "10:00-13:00"
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -264,12 +444,13 @@
     {
       "email_id": "m14",
       "source_row": 14,
-      "intent": "service_status",
-      "queue": "service",
-      "decision": "NEEDS_INFORMATION",
-      "reason": "The service reference is incomplete.",
+      "intent": "other",
+      "queue": "general_review",
+      "priority": "normal",
+      "decision": "ESCALATE",
+      "reason": "Review the full message and verify the reference before deciding how to reply.",
       "risk_flags": [
-        "incomplete_reference"
+        "extra_or_unclear_request"
       ],
       "reference_state": "incomplete",
       "evidence": [
@@ -280,39 +461,7 @@
           "value": "SR-4011"
         }
       ],
-      "prior_same_reference": [],
-      "draft": "Could you share the complete service request number so we can check your request?",
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m15",
-      "source_row": 15,
-      "intent": "technician_follow_up",
-      "queue": "dispatch",
-      "decision": "ESCALATE",
-      "reason": "Check the live dispatch record and contact history before replying about arrival.",
-      "risk_flags": [
-        "live_eta_unverified"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
-      "prior_same_reference": [
-        "m01",
-        "m07"
-      ],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m16",
-      "source_row": 16,
-      "intent": "sales_solicitation",
-      "queue": "outside_support",
-      "decision": "NO_REPLY",
-      "reason": "The email pitches a vendor product and has no customer service request.",
-      "risk_flags": [],
-      "reference_state": "not_checked",
-      "evidence": [],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -322,6 +471,7 @@
       "source_row": 17,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -337,6 +487,14 @@
           "value": "SR-40144"
         }
       ],
+      "staff_ticket": {
+        "ticket": "SR-40144",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "14:00-17:00"
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -346,13 +504,15 @@
       "source_row": 18,
       "intent": "refund",
       "queue": "refunds",
+      "priority": "normal",
       "decision": "ESCALATE",
       "reason": "Check the return and payment systems before responding about the refund.",
       "risk_flags": [
         "payment_unverified"
       ],
-      "reference_state": "not_checked",
+      "reference_state": "absent",
       "evidence": [],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -362,6 +522,7 @@
       "source_row": 19,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -377,22 +538,14 @@
           "value": "SR-40118"
         }
       ],
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m20",
-      "source_row": 20,
-      "intent": "technician_conduct",
-      "queue": "complaints",
-      "decision": "ESCALATE",
-      "reason": "Investigate the conduct and cash-payment allegation with the service team.",
-      "risk_flags": [
-        "conduct_or_payment_allegation"
-      ],
-      "reference_state": "not_checked",
-      "evidence": [],
+      "staff_ticket": {
+        "ticket": "SR-40118",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-13",
+        "slot": "10:00-13:00"
+      },
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -402,6 +555,7 @@
       "source_row": 21,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference is absent from this export. Verify it in the live system.",
       "risk_flags": [
@@ -416,6 +570,7 @@
           "value": "SR-40160"
         }
       ],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": "Could you double-check your service request number? If it’s correct, please let us know which appliance the visit is for.",
       "automation_candidate": false
@@ -425,6 +580,7 @@
       "source_row": 22,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -440,6 +596,14 @@
           "value": "SR-40099"
         }
       ],
+      "staff_ticket": {
+        "ticket": "SR-40099",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "10:00-13:00"
+      },
       "prior_same_reference": [
         "m12"
       ],
@@ -451,13 +615,15 @@
       "source_row": 23,
       "intent": "installation_booking",
       "queue": "installation",
+      "priority": "normal",
       "decision": "ESCALATE",
       "reason": "Check retailer eligibility and the approved installation booking procedure.",
       "risk_flags": [
         "booking_policy_unverified"
       ],
-      "reference_state": "not_checked",
+      "reference_state": "absent",
       "evidence": [],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false
@@ -467,6 +633,7 @@
       "source_row": 24,
       "intent": "service_status",
       "queue": "service",
+      "priority": "normal",
       "decision": "NEEDS_INFORMATION",
       "reason": "The reference appears in the export. Verify the customer and current status before replying.",
       "risk_flags": [
@@ -482,6 +649,48 @@
           "value": "sr 40133"
         }
       ],
+      "staff_ticket": {
+        "ticket": "SR-40133",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-14",
+        "slot": "14:00-17:00"
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m06",
+      "source_row": 6,
+      "intent": "supplier_invoice",
+      "queue": "accounts_payable",
+      "priority": "low",
+      "decision": "ESCALATE",
+      "reason": "Send the invoice reminder to accounts payable for verification.",
+      "risk_flags": [
+        "supplier_payment"
+      ],
+      "reference_state": "absent",
+      "evidence": [],
+      "staff_ticket": null,
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m16",
+      "source_row": 16,
+      "intent": "sales_solicitation",
+      "queue": "outside_support",
+      "priority": "low",
+      "decision": "NO_REPLY",
+      "reason": "The email pitches a vendor product and has no customer service request.",
+      "risk_flags": [],
+      "reference_state": "absent",
+      "evidence": [],
+      "staff_ticket": null,
       "prior_same_reference": [],
       "draft": null,
       "automation_candidate": false

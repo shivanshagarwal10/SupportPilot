@@ -34,18 +34,18 @@ def show_queue(messages, inbox, latest, team=""):
     if not matching:
         print("No messages in that queue.")
         return
-    print(f"{'Email':<9} {'Team':<18} {'Decision':<20} {'Review':<11} Subject")
+    print(f"{'Email':<9} {'Priority':<9} {'Team':<18} {'Decision':<20} {'Review':<11} Subject")
     for row in matching:
         email_id = row["email_id"]
         source = inbox[row["source_row"] - 1]
         subject = source.get("subject", "") if isinstance(source, dict) else ""
         subject = " ".join(subject.split()) if isinstance(subject, str) else ""
-        print(f"{display_text(email_id):<9} {row['queue']:<18} {row['decision']:<20} "
+        print(f"{display_text(email_id):<9} {row['priority']:<9} {row['queue']:<18} {row['decision']:<20} "
               f"{latest.get(email_id, 'pending'):<11} {display_text(subject)}")
 
 
 def show_message(row, source, action):
-    print(f"\n{display_text(row['email_id'])}  |  {row['queue']}  |  {row['decision']}  |  {action}")
+    print(f"\n{display_text(row['email_id'])}  |  {row['priority']}  |  {row['queue']}  |  {row['decision']}  |  {action}")
     print(f"Reason: {row['reason']}")
     if row["risk_flags"]:
         print("Flags: " + ", ".join(row["risk_flags"]))
@@ -65,6 +65,12 @@ def show_message(row, source, action):
         print(f"  Email {evidence['field']}: {display_text(evidence['value'])} ({row['reference_state']})")
     if not row["evidence"]:
         print("  No source reference attached to this decision.")
+    ticket = row["staff_ticket"]
+    if ticket:
+        print(f"Staff ticket {ticket['ticket']} ({ticket['label']})")
+        for field in ("status", "visit_date", "slot"):
+            value = display_text(ticket[field]).replace("\n", "\\n") if ticket[field] else "[unavailable]"
+            print(f"  {field.replace('_', ' ').title()}: {value}")
     print("Suggested draft")
     if row["decision"] == "NO_REPLY":
         print("  No reply suggested.\n")
@@ -152,9 +158,9 @@ def main():
     parser.add_argument("--log", type=Path, default=Path(".supportpilot/reviews.sqlite3"))
     args = parser.parse_args()
     try:
-        inbox, ticket_counts = read_source(args.input)
+        inbox, tickets, as_of = read_source(args.input)
         report = json.loads(args.output.read_text(encoding="utf-8"))
-        expected = process_inbox(inbox, ticket_counts)
+        expected = process_inbox(inbox, tickets, as_of)
         if json.dumps(report, sort_keys=True) != json.dumps(expected, sort_keys=True):
             raise ValueError("The queue does not match this inbox. Regenerate it before reviewing.")
         snapshot = hashlib.sha256(json.dumps([inbox, report], sort_keys=True).encode()).hexdigest()

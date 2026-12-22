@@ -11,15 +11,41 @@ import tempfile
 
 REFERENCE = re.compile(r"(?<![\w-])SR(?:\s*-\s*|\s+)?([0-9]+)(?![\w-])", re.I)
 TICKET_ID = re.compile(r"SR-[0-9]{5}")
-STATUS_REQUEST = re.compile(
-    r"\b(?:status (?:update|please)|(?:service|visit|appointment) date|"
-    r"when (?:is|will) (?:my |the )?(?:service|visit|appointment|technician))\b",
+SERVICE_LANGUAGE = re.compile(r"\b(?:service|technician|appointment|status|repair|support request)\b", re.I)
+CUSTOMER_PROBLEM = re.compile(
+    r"\b(?:product|appliance|fridge|refrigerator|air conditioner|air fryer|microwave|oven|"
+    r"washing machine|washer|dryer|dishwasher|geyser|mixer|water purifier|stove|plug|socket|"
+    r"problem|issue|fault|defect|broken|damaged|leaks?|complaint|injur(?:y|ed)|"
+    r"(?:doesn['’]t|didn['’]t|stopped) work(?:ing)?)\b", re.I,
+)
+STATUS_SUBJECT = re.compile(
+    r"(?:service(?: request)?|(?:service request )?status(?: update(?: needed)?| please)?|"
+    r"(?:service|visit|appointment) date)(?: (?:for )?(?:ticket )?<ref>)?[?.]?", re.I,
+)
+STATUS_ASK = (r"(?:status(?: please)?|(?:please )?(?:confirm|share|check) (?:the )?(?:status|visit date)|"
+              r"when (?:is|will) (?:my |the )?(?:service|visit|appointment|technician)(?: happen| arrive| come)?)")
+STATUS_BODY = re.compile(
+    rf"(?:(?:ticket )?<ref>\s*[,.:]?\s*{STATUS_ASK}|{STATUS_ASK}(?: (?:for|of) (?:ticket )?<ref>)?)[?.]?",
     re.I,
 )
 
+PRIORITY_BY_QUEUE = {
+    "product_safety": "critical",
+    "complaints": "urgent",
+    "privacy": "urgent",
+    "service_changes": "urgent",
+    "dispatch": "urgent",
+    "accounts_payable": "low",
+    "outside_support": "low",
+}
+PRIORITY_ORDER = {"critical": 0, "urgent": 1, "normal": 2, "low": 3}
+
 REVIEW_RULES = (
     (r"\b(?:burning|smoke|smoking|spark(?:s|ed|ing)?|flames?|overheat(?:s|ed|ing)?|electric(?:al)? shocks?)\b"
-     r"|\b(?:caught fire|catching fire|on fire|gave (?:me|us) a shock|is (?:it|this) safe to use)\b",
+     r"|\b(?:caught fire|catching fire|on fire|explod(?:e[ds]?|ing)|explosion|"
+     r"gas (?:smell|leak)|smell(?:ed|s|ing)? (?:of |like )?gas|melt(?:ed|ing) (?:power )?(?:plug|socket)|"
+     r"(?:plug|socket) melt(?:ed|ing)|gave (?:me|us) a shock|shocked (?:me|us|my \w+)|"
+     r"dhu(?:a|aa)n? aa raha hai|is (?:it|this) safe to use)\b",
      "product_safety", "product_safety",
      "possible_safety_incident", "Prioritize staff review under the approved product safety procedure."),
     (r"\baadhaar\b|\baadhar\b|\bgovernment id\b", "sensitive_document", "privacy",
@@ -50,13 +76,18 @@ def read_source(path):
     export = data.get("open_tickets_export")
     if not isinstance(export, dict) or not isinstance(export.get("tickets"), list):
         raise ValueError("Expected open_tickets_export.tickets to be an array.")
-    ticket_counts = Counter()
+    tickets = {}
     for index, ticket in enumerate(export["tickets"], 1):
         identifier = ticket.get("ticket") if isinstance(ticket, dict) else None
         if not isinstance(identifier, str) or not TICKET_ID.fullmatch(identifier):
             raise ValueError(f"Export ticket row {index} has an invalid ticket identifier.")
-        ticket_counts[identifier] += 1
-    return data["inbox"], ticket_counts
+        tickets.setdefault(identifier, []).append(ticket)
+    exported_at = export.get("exported_at")
+    try:
+        as_of = datetime.fromisoformat(exported_at) if isinstance(exported_at, str) else None
+    except ValueError:
+        as_of = None
+    return data["inbox"], tickets, as_of
 
 
 def original_id(email):
@@ -76,18 +107,19 @@ def valid_message(email):
     return received.utcoffset() is not None and bool(email["subject"].strip() or email["body"].strip())
 
 
-def result(email_id, index, intent, queue, decision, reason, risk_flags=(), *,
-           evidence=(), reference_state="not_checked", draft=None):
+def result(email_id, index, intent, queue, decision, reason, risk_flags=(), *, draft=None):
     return {
         "email_id": email_id,
         "source_row": index,
         "intent": intent,
         "queue": queue,
+        "priority": PRIORITY_BY_QUEUE.get(queue, "normal"),
         "decision": decision,
         "reason": reason,
         "risk_flags": list(risk_flags),
-        "reference_state": reference_state,
-        "evidence": list(evidence),
+        "reference_state": "not_checked",
+        "evidence": [],
+        "staff_ticket": None,
         "prior_same_reference": [],
         "draft": draft,
         "automation_candidate": False,
@@ -102,64 +134,97 @@ def find_references(email):
     return references
 
 
-def service_review(email_id, index, ticket_counts, references):
-    base = (email_id, index, "service_status", "service")
+def resolve_reference(email_id, references, tickets, as_of):
     if len(references) > 1:
-        return result(*base, "ESCALATE", "Review the different service references in the email.",
-                      ("ambiguous_reference",), reference_state="multiple")
+        return "multiple", [], None
     if not references:
-        return result(*base, "NEEDS_INFORMATION", "The email has no recognizable service reference.",
-                      ("missing_reference",), reference_state="absent")
+        return "absent", [], None
 
     digits, (field, raw_reference) = next(iter(references.items()))
     if len(digits) > 5:
-        return result(*base, "ESCALATE", "Review the unusual service reference in the email.",
-                      ("invalid_reference",), reference_state="invalid")
-
-    evidence = ({"source": "inbox", "email_id": email_id, "field": field, "value": raw_reference},)
+        return "invalid", [], None
+    evidence = [{"source": "inbox", "email_id": email_id, "field": field, "value": raw_reference}]
     if len(digits) < 5:
-        return result(*base, "NEEDS_INFORMATION", "The service reference is incomplete.",
-                      ("incomplete_reference",), evidence=evidence, reference_state="incomplete",
-                      draft="Could you share the complete service request number so we can check your request?")
+        return "incomplete", evidence, None
 
-    count = ticket_counts[f"SR-{digits}"]
-    if count == 0:
-        return result(*base, "NEEDS_INFORMATION",
-                      "The reference is absent from this export. Verify it in the live system.",
-                      ("reference_not_in_export",), evidence=evidence, reference_state="not_in_export",
-                      draft="Could you double-check your service request number? "
-                            "If it’s correct, please let us know which appliance the visit is for.")
-    if count > 1:
+    identifier = f"SR-{digits}"
+    matches = tickets.get(identifier, [])
+    if not matches:
+        return "not_in_export", evidence, None
+    if len(matches) > 1:
+        return "duplicate_in_export", evidence, None
+
+    ticket = matches[0]
+    preview = {
+        "ticket": identifier,
+        "label": f"unverified, as of {as_of:%H:%M}" if as_of is not None else "unverified, export time unavailable",
+        "as_of": as_of.isoformat() if as_of is not None else None,
+        **{field: ticket[field] if isinstance(ticket.get(field), str) else None
+           for field in ("status", "visit_date", "slot")},
+    }
+    return "present_unverified", evidence, preview
+
+
+def simple_status_request(email):
+    subject = " ".join(REFERENCE.sub("<ref>", email["subject"]).split())
+    body = " ".join(REFERENCE.sub("<ref>", email["body"]).split())
+    return bool((not subject or STATUS_SUBJECT.fullmatch(subject)) and STATUS_BODY.fullmatch(body))
+
+
+def service_review(email, email_id, index, state):
+    base = (email_id, index, "service_status", "service")
+    if state == "multiple":
+        return result(*base, "ESCALATE", "Review the different service references in the email.",
+                      ("ambiguous_reference",))
+    if state == "absent":
+        return result(*base, "NEEDS_INFORMATION", "The email has no recognizable service reference.",
+                      ("missing_reference",))
+    if state == "invalid":
+        return result(*base, "ESCALATE", "Review the unusual service reference in the email.",
+                      ("invalid_reference",))
+    if state == "duplicate_in_export":
         return result(*base, "ESCALATE", "Multiple export records use this reference.",
-                      ("duplicate_ticket_reference",), evidence=evidence, reference_state="duplicate_in_export")
+                      ("duplicate_ticket_reference",))
+    if state == "present_unverified":
+        return result(*base, "NEEDS_INFORMATION",
+                      "The reference appears in the export. Verify the customer and current status before replying.",
+                      ("ownership_unverified", "snapshot_only"))
+    if not simple_status_request(email):
+        return result(email_id, index, "other", "general_review", "ESCALATE",
+                      "Review the full message and verify the reference before deciding how to reply.",
+                      ("extra_or_unclear_request",))
+    if state == "incomplete":
+        return result(*base, "NEEDS_INFORMATION", "The service reference is incomplete.",
+                      ("incomplete_reference",),
+                      draft="Could you share the complete service request number so we can check your request?")
     return result(*base, "NEEDS_INFORMATION",
-                  "The reference appears in the export. Verify the customer and current status before replying.",
-                  ("ownership_unverified", "snapshot_only"), evidence=evidence, reference_state="present_unverified")
+                  "The reference is absent from this export. Verify it in the live system.",
+                  ("reference_not_in_export",),
+                  draft="Could you double-check your service request number? "
+                        "If it’s correct, please let us know which appliance the visit is for.")
 
 
-def process_email(email, email_id, index, ticket_counts):
+def process_email(email, email_id, index, state):
     text = email["subject"] + "\n" + email["body"]
     for pattern, intent, queue, flag, reason in REVIEW_RULES:
         if re.search(pattern, text, re.I):
             return result(email_id, index, intent, queue, "ESCALATE", reason, (flag,))
-    references = find_references(email)
-    if references or re.search(r"\b(?:service|technician|appointment|status|repair|support request)\b", text, re.I):
-        row = service_review(email_id, index, ticket_counts, references)
-        if row["draft"] and not STATUS_REQUEST.search(text):
-            return result(email_id, index, "other", "general_review", "ESCALATE",
-                          "Read the request and verify the reference before deciding how to reply.",
-                          (*row["risk_flags"], "unclear_service_intent"),
-                          evidence=row["evidence"], reference_state=row["reference_state"])
-        return row
     if (email["subject"].strip().casefold() == "partnership"
             and re.search(r"\bwe run\b.*\bshow you\b", email["body"], re.I | re.S)):
-        return result(email_id, index, "sales_solicitation", "outside_support", "NO_REPLY",
-                      "The email pitches a vendor product and has no customer service request.")
+        if CUSTOMER_PROBLEM.search(text):
+            return result(email_id, index, "possible_customer_issue", "general_review", "ESCALATE",
+                          "Review the product or problem mentioned alongside the sales language.",
+                          ("possible_customer_issue",))
+        if state == "absent" and not SERVICE_LANGUAGE.search(text):
+            return result(email_id, index, "sales_solicitation", "outside_support", "NO_REPLY",
+                          "The email pitches a vendor product and has no customer service request.")
+    if state != "absent" or SERVICE_LANGUAGE.search(text):
+        return service_review(email, email_id, index, state)
     return result(email_id, index, "other", "general_review", "ESCALATE",
                   "Staff should assess the request and decide the next step.", ("manual_classification",))
 
 
-def process_inbox(inbox, ticket_counts):
+def process_inbox(inbox, tickets, as_of):
     counts = Counter(original_id(email) for email in inbox)
     reserved = set(counts)
     results = []
@@ -178,15 +243,16 @@ def process_inbox(inbox, ticket_counts):
                                   "The message content or timestamp is invalid. Review the cited source row.",
                                   ("invalid_message_fields",)))
         else:
-            row = process_email(email, email_id, index, ticket_counts)
-            if row["intent"] in ("service_status", "technician_follow_up"):
-                references = find_references(email)
-                if len(references) == 1:
-                    digits = next(iter(references))
-                    if len(digits) == 5:
-                        earlier = seen_references.setdefault(digits, [])
-                        row["prior_same_reference"] = earlier.copy()
-                        earlier.append(email_id)
+            references = find_references(email)
+            state, evidence, preview = resolve_reference(email_id, references, tickets, as_of)
+            row = process_email(email, email_id, index, state)
+            row.update(reference_state=state, evidence=evidence, staff_ticket=preview)
+            if row["intent"] in ("service_status", "technician_follow_up") and len(references) == 1:
+                digits = next(iter(references))
+                if len(digits) == 5:
+                    earlier = seen_references.setdefault(digits, [])
+                    row["prior_same_reference"] = earlier.copy()
+                    earlier.append(email_id)
             results.append(row)
     return {
         "summary": {
@@ -196,7 +262,7 @@ def process_inbox(inbox, ticket_counts):
             "draft_count": sum(row["draft"] is not None for row in results),
             "sent_count": 0,
         },
-        "messages": results,
+        "messages": sorted(results, key=lambda row: PRIORITY_ORDER[row["priority"]]),
     }
 
 
@@ -221,8 +287,8 @@ def main():
     try:
         if args.input.resolve() == args.output.resolve():
             parser.error("The input and output paths must differ.")
-        inbox, ticket_counts = read_source(args.input)
-        report = process_inbox(inbox, ticket_counts)
+        inbox, tickets, as_of = read_source(args.input)
+        report = process_inbox(inbox, tickets, as_of)
         write_output(args.output, report)
     except (OSError, ValueError) as error:
         parser.exit(1, f"SupportPilot: {error}\n")

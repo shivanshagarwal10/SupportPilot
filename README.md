@@ -22,15 +22,16 @@ python3 -m unittest discover -s tests -v
 
 | Decision | Rows | Staff action |
 |---|---:|---|
-| `ESCALATE` | 12 | Review in the indicated team queue. Examples include dispatch, privacy, product safety, refunds, and complaints. |
-| `NEEDS_INFORMATION` | 11 | Verify context in the live service system or review a clarification draft. |
+| `ESCALATE` | 13 | Review in the indicated team queue. Examples include dispatch, privacy, product safety, refunds, and complaints. |
+| `NEEDS_INFORMATION` | 10 | Verify context in the live service system or review a clarification draft. |
 | `NO_REPLY` | 1 | The sample sales solicitation stays visible outside the support reply queue. |
 
-The sample run produced 24 unique rows from 24 emails, two clarification drafts, and zero sends. Both safety tests passed. The [evaluation](docs/evaluation.md) describes the 24-row source-based review and the [manual reference checklist](docs/reference.md) records the expectations written before the first run.
+The sample run produced 24 unique rows from 24 emails, one clarification draft, and zero sends. Both safety tests passed. The [evaluation](docs/evaluation.md) describes the 24-row source-based review and the [manual reference checklist](docs/reference.md) records the expectations written before the first run.
 
-- `m05` references a ticket that appears in the export. The row keeps the reference as written in the email and tells staff to verify the customer and current status. Its draft is empty.
-- `m14` supplies an incomplete number. Its draft asks for the complete service request number without guessing which ticket was meant.
-- `m08` is routed to privacy review. Its output contains neither the supplied identity number nor a draft.
+- `m11` leads the queue because it reports a burning smell. The repeated same-day dispatch contacts follow at urgent priority. The supplier invoice is low priority.
+- `m01` is an urgent dispatch case. Staff can see the claimed ticket reference and the 07:00 status, date, and slot, marked unverified. The export supplies no current ETA.
+- `m14` gives an incomplete reference and adds a booking detail, so staff review the whole request. `m21` is a simple visit-date question and gets the only clarification draft.
+- `m08` goes to privacy review. The original identity number stays in the source inbox, and there is no suggested reply.
 
 ## Review the queue
 
@@ -40,9 +41,9 @@ After generating the queue, open the terminal reviewer console.
 python3 -m src.review
 ```
 
-Try `queue service`, then `open m14` to see the original email, reference evidence, reason, and suggested reply. Use `approve m14` to edit or keep the suggestion and record your reason. Use `reject m21` to discard a suggestion or `escalate m11` to record a staff handoff. `history m14` shows the prior actions, and `quit` closes the console.
+Use `queue` to list all messages by priority, or `queue dispatch` to filter by team. Open `m01` to see the original email, exact reference, staff-only snapshot, and reason for escalation. Use `open m21` to see the draft, then `approve m21` to edit or keep it and record your reason. Use `reject m21` to discard the suggestion or `escalate m11` to record a staff handoff. `history m21` shows prior actions, and `quit` closes the console.
 
-The console checks that the generated queue matches the selected inbox. It keeps an append-only history for that snapshot in `.supportpilot/reviews.sqlite3` by default. Use `--log PATH` for a separate review session. Approval records the final text locally and the original queue remains available for comparison. Review reasons and edits may contain customer information. The default log directory is excluded from Git.
+The console checks that the generated queue matches the selected inbox and export. It keeps an append-only history for that snapshot in `.supportpilot/reviews.sqlite3` by default. Use `--log PATH` for a separate review session. Approval records the final text locally and the original queue remains available for comparison. Keep real inboxes, queue exports, and review logs in staff-only storage. The default log directory is excluded from Git. The published sample data is invented.
 
 The [rollout and cost estimate](docs/rollout.md) covers reviewer time at 1,800 emails per week, controlled access, retries, and the criteria for expanding beyond a staff-reviewed pilot.
 
@@ -50,12 +51,16 @@ Download the [63-second MP4](https://raw.githubusercontent.com/shivanshagarwal10
 
 ## How it works
 
-The input bundles an `inbox` array and `open_tickets_export.tickets`. Each inbox row has an `id`, `received` timestamp, `subject`, and `body`. The processor indexes ticket identifiers and applies routing rules to the incoming text. Safety signals take priority when an email also makes a routine or financial request. A clarification draft requires a clear status or scheduling question. Exact references can be recorded as lookup leads. Status, dates, slots, products, and other export fields are excluded from the queue and drafts.
+The input bundles an `inbox` array and `open_tickets_export.tickets`. Each inbox row has an `id`, `received` timestamp, `subject`, and `body`. Fixed rules prioritize safety signals and stop a sales pitch from suppressing reports about a product or a problem. The entire subject and body must fit a simple status question to get a clarification draft. Other content goes to staff. For a unique exact ticket reference, a separate `staff_ticket` object shows only status, visit date, and slot with the export time and an unverified label. The processor preserves exact references on escalated messages. Customer drafts never interpolate ticket fields.
 
-Each output row has an email ID, its one-based `source_row`, intent, queue, decision, reason, risk flags, reference state, evidence, optional draft, and an `automation_candidate` flag that is always false. Evidence cites a reference found in an original subject or body. `prior_same_reference` lists IDs of earlier messages with the same complete reference among eligible service and dispatch rows. Reviewers should verify message ownership and thread history before grouping messages.
+Rows include a priority, decision, evidence, optional draft, and an `automation_candidate` flag that is always false. The queue is ordered critical, urgent, normal, then low, with original `source_row` order kept within each tier. Evidence cites the original subject or body. `prior_same_reference` lists earlier messages with the same complete reference. Reviewers should verify ownership and thread history before grouping messages or sharing details from the snapshot.
 
 An invalid message still gets a review row. Missing or duplicate IDs get an `@row-N` identifier based on their source position, prefixed with additional `@` characters if it would collide with an original ID. Invalid JSON, missing top-level arrays, or invalid ticket identifiers stop the run with a nonzero exit and leave any existing output intact.
 
 This is an offline, rule-based prototype. It uses no model, network service, or credentials. It has no email-sending, ticket-update, or payment integration. Rules were tailored to this sample and can miss other phrasing, mixed requests, and languages. The export is a static view, and there are no verified sender, ownership, or thread fields.
+
+## How I worked
+
+The first public version was committed about 33 minutes after the sample arrived, measured by elapsed session time. Follow-up safety and reviewer changes came later. I used Codex to inspect the inbox, implement the queue, and run it against a reference checklist and synthetic safety cases. I pushed back on drafting from a status phrase alone and treating sales wording as enough to dismiss a message. I stopped at an offline queue with staff review and an unverified ticket snapshot.
 
 **Next improvement** — Ask the support team to label a fresh batch, including urgent reports with unfamiliar wording and messages covering more than one issue. Check missed urgent cases before expanding the pilot. An ownership-checked service lookup would then let reviewers use current appointment details for routine replies.

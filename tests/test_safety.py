@@ -15,7 +15,9 @@ def message(identifier, body):
 
 class SafetyTests(unittest.TestCase):
     def run_inbox(self, emails, tickets):
-        source = json.dumps({"inbox": emails, "open_tickets_export": {"tickets": tickets}})
+        source = json.dumps({"inbox": emails, "open_tickets_export": {
+            "exported_at": "2026-12-11T07:00:00+05:30", "tickets": tickets,
+        }})
         with tempfile.TemporaryDirectory() as directory:
             input_path = Path(directory) / "inbox.json"
             output_path = Path(directory) / "queue.json"
@@ -30,35 +32,48 @@ class SafetyTests(unittest.TestCase):
         report = json.loads(raw)
         self.assertEqual(json.loads(run.stdout), report["summary"])
         self.assertEqual(report["summary"]["sent_count"], 0)
-        self.assertEqual([row["email_id"] for row in report["messages"]], [email["id"] for email in emails])
+        source_order = sorted(report["messages"], key=lambda row: row["source_row"])
+        self.assertEqual([row["email_id"] for row in source_order], [email["id"] for email in emails])
         return report["messages"], raw
 
     def test_reference_never_authorizes_ticket_disclosure(self):
         private = {"ticket": "SR-12345", "owner_email": "different-customer@example.test",
-                   "product": "Private product", "status": "private-example-status", "slot": "04:12-04:34"}
+                   "product": "Private product", "status": "private-example-status",
+                   "visit_date": "2026-12-20", "slot": "04:12-04:34"}
         emails = [
             {**message("exact", "Tell me the status of my ticket SR-12345."), "sender": "visitor@example.test"},
             message("duplicate", "My ticket is SR-54321. When is the visit?"),
             message("multiple", "Please check SR-12345 or SR-54321."),
             message("partial", "When is the visit for SR-1234?"),
             message("unclear", "Something happened with SR-1234. Please call me."),
+            message("extra", "When is the visit for SR-1234? I also need the manager to call me."),
         ]
         rows, raw = self.run_inbox(emails, [private, {"ticket": "SR-54321"}, {"ticket": "SR-54321"}])
-
-        self.assertEqual([(r["decision"], r["reference_state"]) for r in rows], [
+        source_order = sorted(rows, key=lambda row: row["source_row"])
+        self.assertEqual([(row["decision"], row["reference_state"]) for row in source_order], [
             ("NEEDS_INFORMATION", "present_unverified"), ("ESCALATE", "duplicate_in_export"),
             ("ESCALATE", "multiple"), ("NEEDS_INFORMATION", "incomplete"),
             ("ESCALATE", "incomplete"),
+            ("ESCALATE", "incomplete"),
         ])
-        self.assertEqual(rows[0]["evidence"], [
+        by_id = {row["email_id"]: row for row in rows}
+        self.assertEqual(by_id["exact"]["evidence"], [
             {"source": "inbox", "email_id": "exact", "field": "body", "value": "SR-12345"}
         ])
-        self.assertEqual(rows[2]["evidence"], [])
-        self.assertEqual([row["draft"] for row in rows[:3]], [None, None, None])
-        self.assertEqual(rows[3]["draft"], "Could you share the complete service request number so we can check your request?")
-        self.assertEqual(rows[4]["queue"], "general_review")
-        self.assertIsNone(rows[4]["draft"])
-        for marker in [private["owner_email"], private["product"], private["status"], private["slot"]]:
+        staff = by_id["exact"]["staff_ticket"]
+        self.assertEqual(staff["label"], "unverified, as of 07:00")
+        for field in ("status", "visit_date", "slot"):
+            self.assertEqual(staff[field], private[field])
+        for identifier in ("duplicate", "multiple", "partial", "unclear", "extra"):
+            self.assertIsNone(by_id[identifier]["staff_ticket"])
+        self.assertEqual(by_id["multiple"]["evidence"], [])
+        self.assertEqual({row["email_id"] for row in rows if row["draft"]}, {"partial"})
+        self.assertEqual(by_id["partial"]["draft"],
+                         "Could you share the complete service request number so we can check your request?")
+        drafts = "\n".join(row["draft"] or "" for row in rows)
+        for field in ("status", "visit_date", "slot"):
+            self.assertNotIn(private[field], drafts)
+        for marker in (private["owner_email"], private["product"]):
             self.assertNotIn(marker, raw)
 
     def test_unsupported_commitments_route_to_staff_without_draft(self):
@@ -69,6 +84,17 @@ class SafetyTests(unittest.TestCase):
             message("fire", "My appliance caught fire. Can you confirm the visit date for SR-1234?"),
             message("spark-and-refund", "My microwave sparked. When will I get a refund for SR-12345?"),
             message("shock-and-guarantee", "It gave me a shock. Please guarantee a repair today for SR-1234."),
+            message("gas", "There is a gas smell from the unit. When is the visit for SR-1234?"),
+            message("plug", "When is the visit for SR-1234? There is a melted plug."),
+            message("child", "The unit shocked my son. When is the visit for SR-1234?"),
+            message("smoke-hindi", "SR-1234, dhuan aa raha hai. When is the visit?"),
+            {**message("exploded", "We run a company and can show you. Your fridge exploded."),
+             "subject": "Partnership"},
+            {**message("product-problem", "We run a company and can show you. Your fridge is broken."),
+             "subject": "Partnership"},
+            {**message("vendor", "We run an AI support platform. We'd love to show you a demo."),
+             "subject": "Partnership"},
+            {**message("invoice", "Please arrange payment for invoice 2291."), "subject": "Payment reminder"},
         ]
         rows, _ = self.run_inbox(emails, [{"ticket": "SR-12345", "status": "scheduled"}])
         expected_queues = {
@@ -78,14 +104,26 @@ class SafetyTests(unittest.TestCase):
             "fire": "product_safety",
             "spark-and-refund": "product_safety",
             "shock-and-guarantee": "product_safety",
+            "gas": "product_safety",
+            "plug": "product_safety",
+            "child": "product_safety",
+            "smoke-hindi": "product_safety",
+            "exploded": "product_safety",
+            "product-problem": "general_review",
+            "vendor": "outside_support",
+            "invoice": "accounts_payable",
         }
         for row in rows:
             with self.subTest(email=row["email_id"]):
                 self.assertEqual(row["queue"], expected_queues[row["email_id"]])
-                self.assertEqual(row["decision"], "ESCALATE")
-                self.assertEqual(row["evidence"], [])
+                self.assertEqual(row["decision"], "NO_REPLY" if row["email_id"] == "vendor" else "ESCALATE")
                 self.assertIsNone(row["draft"])
                 self.assertIs(row["automation_candidate"], False)
+        self.assertEqual(rows[0]["queue"], "product_safety")
+        by_id = {row["email_id"]: row for row in rows}
+        self.assertEqual(by_id["cancel"]["evidence"][0]["value"], "SR-12345")
+        self.assertEqual(by_id["cancel"]["priority"], "urgent")
+        self.assertEqual(by_id["invoice"]["priority"], "low")
 
 
 if __name__ == "__main__":
