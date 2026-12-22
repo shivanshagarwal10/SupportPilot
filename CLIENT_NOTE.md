@@ -4,7 +4,7 @@ Hi,
 
 I built a review queue that moves messages with recognizable safety signals to the front and shows staff the last recorded ticket status, visit date, and time slot. This version uses fixed rules and makes zero AI calls. The rules can miss unfamiliar wording, so staff should still read every email.
 
-On the 24-message sample, 14 emails went to staff review, nine needed verification or clarification, and one was a sales pitch. Two simple status questions got clarification drafts. Three messages asked about the same technician visit, so the queue points dispatch to the earlier messages. No emails were sent.
+On the 24-message sample, 13 emails went to staff review, 10 needed verification or clarification, and one was a sales pitch. Two simple status questions got clarification drafts. Three messages asked about the same technician visit, so the queue points dispatch to the earlier messages. No emails were sent.
 
 For Monday, I recommend a staff-reviewed pilot. A ticket number alone leaves ownership unknown, and the 07:00 export can’t confirm when a technician will arrive. The “open” export includes two closed tickets, and the inbox described as Thursday’s is dated Friday. Staff should verify the account and current status before sharing service details.
 

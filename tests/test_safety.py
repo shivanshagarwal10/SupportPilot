@@ -49,6 +49,9 @@ class SafetyTests(unittest.TestCase):
             message("unclear", "Something happened with SR-1234. Please call me."),
             message("extra", "When is the visit for SR-1234? I also need the manager to call me."),
             message("valid-extra", "SR-12345 status please, booked on Monday. The casing has a crack."),
+            message("signed-status", "SR-12345 status please. Thanks, Ravi"),
+            message("leave-context", "Can you tell me when SR-12345 is scheduled? I need to take leave from work."),
+            message("extra-after-signoff", "SR-12345 status please. Thanks, Ravi. Also, a screw fell out."),
         ]
         rows, raw = self.run_inbox(emails, [private, {"ticket": "SR-54321"}, {"ticket": "SR-54321"}])
         source_order = sorted(rows, key=lambda row: row["source_row"])
@@ -56,6 +59,8 @@ class SafetyTests(unittest.TestCase):
             ("NEEDS_INFORMATION", "present_unverified"), ("ESCALATE", "duplicate_in_export"),
             ("ESCALATE", "multiple"), ("NEEDS_INFORMATION", "incomplete"), ("NEEDS_INFORMATION", "incomplete"),
             ("ESCALATE", "incomplete"), ("ESCALATE", "incomplete"), ("ESCALATE", "present_unverified"),
+            ("NEEDS_INFORMATION", "present_unverified"), ("NEEDS_INFORMATION", "present_unverified"),
+            ("ESCALATE", "present_unverified"),
         ])
         by_id = {row["email_id"]: row for row in rows}
         self.assertEqual(by_id["exact"]["evidence"], [
@@ -77,6 +82,11 @@ class SafetyTests(unittest.TestCase):
         self.assertIn("extra_or_unclear_request", by_id["valid-extra"]["risk_flags"])
         self.assertEqual(by_id["valid-extra"]["staff_ticket"], staff)
         self.assertEqual(by_id["valid-extra"]["prior_same_reference"], ["exact"])
+        for identifier in ("signed-status", "leave-context"):
+            self.assertEqual(by_id[identifier]["queue"], "service")
+            self.assertEqual(by_id[identifier]["priority"], "normal")
+        self.assertEqual(by_id["extra-after-signoff"]["priority"], "urgent")
+        self.assertIn("extra_or_unclear_request", by_id["extra-after-signoff"]["risk_flags"])
         drafts = "\n".join(row["draft"] or "" for row in rows)
         for field in ("status", "visit_date", "slot"):
             self.assertNotIn(private[field], drafts)
@@ -104,6 +114,10 @@ class SafetyTests(unittest.TestCase):
              "subject": "Partnership"},
             {**message("sick", "We run a hotel and want to show you photos of our cooler that made my son sick."),
              "subject": "Partnership"},
+            {**message("heater", "We run a clinic and want to show you what your heater did to a patient."),
+             "subject": "Partnership"},
+            {**message("vague-pitch", "We run an office and want to show you what happened yesterday."),
+             "subject": "Partnership"},
             {**message("vendor", "We run an AI support platform. We'd love to show you a demo."),
              "subject": "Partnership"},
             {**message("invoice", "Please arrange payment for invoice 2291."), "subject": "Payment reminder"},
@@ -126,6 +140,8 @@ class SafetyTests(unittest.TestCase):
             "exploded": "product_safety",
             "product-problem": "general_review",
             "sick": "product_safety",
+            "heater": "general_review",
+            "vague-pitch": "general_review",
             "vendor": "outside_support",
             "invoice": "accounts_payable",
         }

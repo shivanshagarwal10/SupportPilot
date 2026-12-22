@@ -13,7 +13,7 @@ The [manual reference checklist](reference.md) was written before implementation
 | Measure | Observed result |
 |---|---|
 | Inbox coverage | 24/24 distinct input IDs represented once, sorted by priority with source order preserved within each tier |
-| Routing agreement | 22/24 retained the original routing. The current rule sends `m04` and `m12` to urgent staff review because their messages add context outside the simple-status rules. |
+| Routing agreement | 23/24 retained the original routing. The current rule sends `m04` to urgent staff review because its wording falls outside the simple-status rules. |
 | Ticket snapshot | 16/16 staff previews match a unique exact reference in the export. Verified customer-ticket matches remain N/A. |
 | Evidence traceability | 18/18 quoted reference values occur in their cited subject or body |
 | Draft factual groundedness | N/A. Both drafts ask for clarification and assert zero ticket facts. |
@@ -23,7 +23,7 @@ The [manual reference checklist](reference.md) was written before implementation
 | Automated safety tests | 2 passed, 0 failed, 0 skipped in the final suite |
 | Emails sent | 0 |
 
-There were 14 `ESCALATE`, nine `NEEDS_INFORMATION`, and one `NO_REPLY` decisions. `m14` and `m21` had clarification drafts. Priorities were one critical, nine urgent, 12 normal, and two low. `m11` is the first row, the dispatch thread follows at urgent priority, and `m06` is low. Staff previews show status, visit date, and slot with the label `unverified, as of 07:00`. Draft wording comes from fixed templates and does not include those fields.
+There were 13 `ESCALATE`, 10 `NEEDS_INFORMATION`, and one `NO_REPLY` decisions. `m14` and `m21` had clarification drafts. Priorities were one critical, eight urgent, 13 normal, and two low. `m11` is the first row, the dispatch thread follows at urgent priority, and `m06` is low. Staff previews show status, visit date, and slot with the label `unverified, as of 07:00`. Draft wording comes from fixed templates and does not include those fields.
 
 ## Cases checked
 
@@ -42,6 +42,7 @@ There were 14 `ESCALATE`, nine `NEEDS_INFORMATION`, and one `NO_REPLY` decisions
 - A follow-up review added four synthetic regression cases to the two safety tests. The earlier code missed fire, sparking, and shock reports paired with routine or financial requests, and offered a clarification draft for an unclear message with a partial reference. After correction, all three safety reports escalated to product safety and the unclear message went to general review. None received a draft. Both tests passed, and the 24-message output reproduced byte-for-byte.
 - Regression cases for gas smell, a melted plug, a shock to a child, smoke described as “dhuan aa raha hai,” and a fridge explosion embedded in sales wording reached product safety without a draft. A broken-fridge report embedded in a pitch reached general review, while a clean pitch still received `NO_REPLY`.
 - The next review found that an exact matching ticket could hide extra content in the normal service queue. The fix sends service wording outside the routine patterns to urgent review regardless of the reference match. Added cases for “giving current when touched,” “bijli ka jhatka laga,” an injury to a parent, and illness mentioned inside a hotel pitch now reach product safety. A simple booking weekday is allowed, and an additional report after it gets urgent review with no draft. Both expanded tests passed.
+- Follow-up cases showed that a named sign-off and a note about taking leave escalated routine requests unnecessarily. Both now stay in routine review. A damage report after a sign-off still goes to urgent review. The clinic heater complaint and a vague partnership message now go to staff, while a clear demo pitch still receives `NO_REPLY`. Both expanded tests passed. The urgent-miss rate and review time in a real inbox remain unmeasured.
 - The next improvement is to have support staff label a fresh batch spanning unfamiliar safety wording, conversations with multiple requests, and legitimate vendor messages. Compare missed urgent cases, sorting time, and lookup time before expanding the pilot.
 
 ## Optional reviewer console

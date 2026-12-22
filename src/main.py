@@ -14,10 +14,11 @@ TICKET_ID = re.compile(r"SR-[0-9]{5}")
 SERVICE_LANGUAGE = re.compile(r"\b(?:service|technician|appointment|status|repair|support request)\b", re.I)
 CUSTOMER_PROBLEM = re.compile(
     r"\b(?:product|appliance|fridge|refrigerator|air conditioner|air fryer|microwave|oven|"
-    r"washing machine|washer|dryer|dishwasher|geyser|mixer|water purifier|stove|plug|socket|coolers?|"
+    r"washing machine|washer|dryer|dishwasher|geyser|mixer|water purifier|stove|plug|socket|coolers?|heaters?|"
     r"problem|issue|fault|defect|broken|damaged|leaks?|complaint|injur(?:y|ed)|sick|"
     r"(?:doesn['’]t|didn['’]t|stopped) work(?:ing)?)\b", re.I,
 )
+SALES_OFFER = re.compile(r"\bshow you (?:a demo|how we (?:can|could) (?:cut|reduce|improve|automate))\b", re.I)
 STATUS_ASK = (
     r"(?:status(?: please)?|any update|(?:please |(?:could|can) you )?(?:confirm|share|check|tell me) "
     r"(?:the )?(?:status|(?:visit |service |appointment )?date)|"
@@ -33,8 +34,10 @@ STATUS_SUBJECT = re.compile(
 )
 STATUS_BODY = re.compile(
     rf"(?:(?:hi|hello)[,!.]? )?(?:{TICKET_PHRASE}(?: again)?\s*[-,.:]?\s+{STATUS_ASK}|"
-    rf"{STATUS_ASK}(?: (?:for|of) {TICKET_PHRASE})?)[?.]?"
-    rf"(?:[,.]? (?:it was )?booked on {BOOKING_DAY}[.]?)?(?: (?:thanks|thank you)[!.]?)?",
+    rf"{STATUS_ASK}(?: (?:for|of) {TICKET_PHRASE})?|(?:can|could) you tell me when {TICKET_PHRASE} is scheduled)[?.]?"
+    rf"(?:[,.]? (?:it was )?booked on {BOOKING_DAY}[.]?)?"
+    r"(?: I need to (?:take leave|take time off) from work[.]?)?"
+    r"(?: (?:thanks|thank you)(?:, (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)?))?[!.]?)?",
     re.I,
 )
 
@@ -227,7 +230,7 @@ def process_email(email, email_id, index, state):
             return result(email_id, index, "possible_customer_issue", "general_review", "ESCALATE",
                           "Review the product or problem mentioned alongside the sales language.",
                           ("possible_customer_issue",))
-        if state == "absent" and not SERVICE_LANGUAGE.search(text):
+        if state == "absent" and not SERVICE_LANGUAGE.search(text) and SALES_OFFER.search(email["body"]):
             return result(email_id, index, "sales_solicitation", "outside_support", "NO_REPLY",
                           "The email pitches a vendor product and has no customer service request.")
     if state != "absent" or SERVICE_LANGUAGE.search(text):

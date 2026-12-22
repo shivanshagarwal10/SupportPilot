@@ -3,8 +3,8 @@
     "input_count": 24,
     "output_count": 24,
     "decisions": {
-      "ESCALATE": 14,
-      "NEEDS_INFORMATION": 9,
+      "ESCALATE": 13,
+      "NEEDS_INFORMATION": 10,
       "NO_REPLY": 1
     },
     "draft_count": 2,
@@ -186,38 +186,6 @@
         "status": "awaiting_documents",
         "visit_date": null,
         "slot": null
-      },
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m12",
-      "source_row": 12,
-      "intent": "other",
-      "queue": "general_review",
-      "priority": "urgent",
-      "decision": "ESCALATE",
-      "reason": "Read the full message before deciding how to reply. Its wording goes beyond the routine status rules.",
-      "risk_flags": [
-        "extra_or_unclear_request"
-      ],
-      "reference_state": "present_unverified",
-      "evidence": [
-        {
-          "source": "inbox",
-          "email_id": "m12",
-          "field": "body",
-          "value": "SR-40099"
-        }
-      ],
-      "staff_ticket": {
-        "ticket": "SR-40099",
-        "label": "unverified, as of 07:00",
-        "as_of": "2026-12-11T07:00:00+05:30",
-        "status": "scheduled",
-        "visit_date": "2026-12-12",
-        "slot": "10:00-13:00"
       },
       "prior_same_reference": [],
       "draft": null,
@@ -434,6 +402,39 @@
         "status": "awaiting_part",
         "visit_date": null,
         "slot": null
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m12",
+      "source_row": 12,
+      "intent": "service_status",
+      "queue": "service",
+      "priority": "normal",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m12",
+          "field": "body",
+          "value": "SR-40099"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40099",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "10:00-13:00"
       },
       "prior_same_reference": [],
       "draft": null,

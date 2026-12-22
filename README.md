@@ -22,15 +22,15 @@ python3 -m unittest discover -s tests -v
 
 | Decision | Rows | Staff action |
 |---|---:|---|
-| `ESCALATE` | 14 | Review in the indicated team queue. Examples include dispatch, privacy, product safety, refunds, and complaints. |
-| `NEEDS_INFORMATION` | 9 | Verify context in the live service system or review a clarification draft. |
+| `ESCALATE` | 13 | Review in the indicated team queue. Examples include dispatch, privacy, product safety, refunds, and complaints. |
+| `NEEDS_INFORMATION` | 10 | Verify context in the live service system or review a clarification draft. |
 | `NO_REPLY` | 1 | The sample sales solicitation stays visible outside the support reply queue. |
 
 The sample run produced 24 unique rows from 24 emails, two clarification drafts, and zero sends. Both safety tests passed. The [evaluation](docs/evaluation.md) describes the 24-row source-based review and the [manual reference checklist](docs/reference.md) records the expectations written before the first run.
 
 - `m11` leads the queue because it reports a burning smell. The repeated same-day dispatch contacts follow at urgent priority. The supplier invoice is low priority.
 - `m01` is an urgent dispatch case. Staff can see the claimed ticket reference and the 07:00 status, date, and slot, marked unverified. The export supplies no current ETA.
-- `m14` gives an incomplete reference and a booking weekday. `m21` asks for a visit date using a reference absent from the export. Both get simple clarification drafts. `m12` includes extra context alongside a valid reference and goes to urgent staff review.
+- `m14` gives an incomplete reference and a booking weekday. `m21` asks for a visit date using a reference absent from the export. Both get simple clarification drafts. `m12` stays in routine service review because the customer only adds that they need to take leave from work.
 - `m08` goes to privacy review. The original identity number stays in the source inbox, and there is no suggested reply.
 
 ## Review the queue
@@ -51,7 +51,7 @@ Download the [63-second MP4](https://raw.githubusercontent.com/shivanshagarwal10
 
 ## How it works
 
-The input bundles an `inbox` array and `open_tickets_export.tickets`. Each inbox row has an `id`, `received` timestamp, `subject`, and `body`. Fixed rules prioritize known safety signals and keep messages with product or problem cues in staff review even when they contain sales wording. A clarification draft requires a simple status question. A greeting, thanks, or a basic booking weekday can accompany it. Other service wording goes to urgent staff review even when the ticket uniquely matches. For a unique exact ticket reference, a separate `staff_ticket` object shows only status, visit date, and slot with the export time and an unverified label. Customer drafts never interpolate ticket fields.
+The input bundles an `inbox` array and `open_tickets_export.tickets`. Each inbox row has an `id`, `received` timestamp, `subject`, and `body`. Fixed rules prioritize known safety signals. A sales no-reply recommendation requires an explicit offer and leaves messages with product or problem cues for staff. A clarification draft requires a simple status question. Common sign-offs, a booking weekday, or a short note about taking leave from work can accompany it. Other service wording goes to urgent staff review even when the ticket uniquely matches. For a unique exact ticket reference, a separate `staff_ticket` object shows only status, visit date, and slot with the export time and an unverified label. Customer drafts never interpolate ticket fields.
 
 Rows include a priority, decision, evidence, optional draft, and an `automation_candidate` flag that is always false. The queue is ordered critical, urgent, normal, then low, with original `source_row` order kept within each tier. Evidence cites the original subject or body. `prior_same_reference` lists earlier messages with the same complete reference. Reviewers should verify ownership and thread history before grouping messages or sharing details from the snapshot.
 
