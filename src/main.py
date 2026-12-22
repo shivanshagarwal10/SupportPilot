@@ -8,50 +8,13 @@ from pathlib import Path
 import re
 import tempfile
 
-
-REFERENCE = re.compile(r"(?<![\w-])SR(?:\s*-\s*|\s+)?([0-9]+)(?![\w-])", re.I)
-TICKET_ID = re.compile(r"SR-[0-9]{5}")
-SERVICE_LANGUAGE = re.compile(r"\b(?:service|technician|appointment|status|repair|support request)\b", re.I)
-CUSTOMER_PROBLEM = re.compile(
-    r"\b(?:product|appliance|fridge|refrigerator|air conditioner|air fryer|microwave|oven|"
-    r"washing machine|washer|dryer|dishwasher|geyser|mixer|water purifier|stove|plug|socket|coolers?|heaters?|"
-    r"problem|issue|fault|defect|broken|damaged|leaks?|complaint|injur(?:y|ed)|sick|"
-    r"(?:doesn['’]t|didn['’]t|stopped) work(?:ing)?)\b", re.I,
+from .rules import (
+    CUSTOMER_WORDS, REFERENCE, SALES_PHRASES, SERVICE_WORDS, contains_phrase,
+    has_sales_intro, matching_review_rule, simple_status_request, words,
 )
-SALES_PHRASES = ["show you a demo"] + [
-    f"show you how we {modal} {action}"
-    for modal in ("can", "could")
-    for action in ("cut", "reduce", "improve", "automate")
-]
-# Match complete phrases so, for example, "a demolition" cannot count as "a demo".
-SALES_OFFER = re.compile(r"\b(?:" + "|".join(map(re.escape, SALES_PHRASES)) + r")\b", re.I)
 
-STATUS_HEADINGS = {
-    "service", "service request", "service date", "visit date", "appointment date", "technician visit",
-    "status", "status update", "status update needed", "status please", "status of my service request",
-    "service request status", "service request status update", "service request status update needed",
-    "service request status please", "service request status of my service request",
-}
-STATUS_QUESTIONS = {
-    "status", "status please", "any update", "kab hoga", "kab hoga please batao",
-    "is it today", "is it tomorrow", "is it today or not", "is it tomorrow or not",
-    "is it confirmed for today", "is it confirmed for tomorrow",
-    "is it confirmed for today or not", "is it confirmed for tomorrow or not",
-}
-SERVICE_TOPICS = {"service", "visit", "appointment", "technician"}
-STATUS_DETAILS = {"status", "date", "visit date", "service date", "appointment date"}
 
-# Ticket placement and optional context are checked separately from the question.
-TICKET_PHRASE = r"(?:(?:my )?(?:ticket|service(?: request)?) )?<ref>"
-BOOKING_DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|yesterday)"
-SUBJECT_TICKET = re.compile(rf" (?:for )?{TICKET_PHRASE}$", re.I)
-LEADING_TICKET = re.compile(rf"^{TICKET_PHRASE}(?: again)?\s*[-,.:]?\s+", re.I)
-TRAILING_TICKET = re.compile(rf" (?:for|of) {TICKET_PHRASE}$", re.I)
-SCHEDULE_QUESTION = re.compile(rf"(?:can|could) you tell me when {TICKET_PHRASE} is scheduled", re.I)
-GREETING = re.compile(r"^(?:hi|hello)[,!.]? ", re.I)
-SIGN_OFF = re.compile(r" (?:thanks|thank you)(?:, (?-i:[A-Z][a-z]+(?: [A-Z][a-z]+)?))?[!.]?$", re.I)
-WORK_CONTEXT = re.compile(r" I need to (?:take leave|take time off) from work[.]?$", re.I)
-BOOKING_CONTEXT = re.compile(rf"[,.]? (?:it was )?booked on {BOOKING_DAY}[.]?$", re.I)
+TICKET_ID = re.compile(r"SR-[0-9]{5}")
 
 PRIORITY_BY_QUEUE = {
     "product_safety": "critical",
@@ -64,37 +27,6 @@ PRIORITY_BY_QUEUE = {
     "outside_support": "low",
 }
 PRIORITY_ORDER = {"critical": 0, "urgent": 1, "normal": 2, "low": 3}
-
-REVIEW_RULES = (
-    (r"\b(?:burning|smoke|smoking|spark(?:s|ed|ing)?|flames?|overheat(?:s|ed|ing)?|electric(?:al)? shocks?)\b"
-     r"|\b(?:caught fire|catching fire|on fire|explod(?:e[ds]?|ing)|explosion|"
-     r"gas (?:smell|leak)|smell(?:ed|s|ing)? (?:of |like )?gas|melt(?:ed|ing) (?:power )?(?:plug|socket)|"
-     r"(?:plug|socket) melt(?:ed|ing)|gave (?:me|us) a shock|shocked (?:me|us|my \w+)|"
-     r"(?:giv(?:es|ing)|gave) (?:an? )?(?:electric(?:al)? )?current|bijli ka jhatka(?: laga)?|"
-     r"(?:got|was|were) (?:hurt|injured)|made (?:me|us|my \w+) sick|"
-     r"dhu(?:a|aa)n? aa raha hai|is (?:it|this) safe to use)\b",
-     "product_safety", "product_safety",
-     "possible_safety_incident", "Prioritize staff review under the approved product safety procedure."),
-    (r"\baadhaar\b|\baadhar\b|\bgovernment id\b", "sensitive_document", "privacy",
-     "identity_information", "Handle the message through the approved privacy and warranty workflow."),
-    (r"\bconsumer forum\b|\b(?:leaking|repair) again\b|\bthird visit\b", "repeat_repair_complaint", "complaints",
-     "repeat_or_legal_complaint", "Review the repeat service complaint and any escalation already in progress."),
-    (r"\btechnician behavio[u]?r\b|\brude\b|\bextra in cash\b", "technician_conduct", "complaints",
-     "conduct_or_payment_allegation", "Investigate the conduct and cash-payment allegation with the service team."),
-    (r"\brefund\b|money back", "refund", "refunds", "payment_unverified",
-     "Check the return and payment systems before responding about the refund."),
-    (r"\bcancel(?:lation|led|ed|ling|ing)?\b", "cancellation", "service_changes", "action_unverified",
-     "Verify authorization and handle the cancellation through the service workflow."),
-    (r"\b(?:guarantee(?:d)?|compensat(?:e|ion))\b", "service_commitment", "service_changes",
-     "commitment_unverified", "Staff should check policy and service capacity before making a commitment."),
-    (r"\binvoice\b[^\n]*\bpayment reminder\b|\barrange payment\b", "supplier_invoice", "accounts_payable",
-     "supplier_payment", "Send the invoice reminder to accounts payable for verification."),
-    (r"\bwhere is my technician\b|\bno technician has arrived\b", "technician_follow_up", "dispatch",
-     "live_eta_unverified", "Check the live dispatch record and contact history before replying about arrival."),
-    (r"\binstallation\b|\bbook (?:an? )?install\b", "installation_booking", "installation",
-     "booking_policy_unverified", "Check retailer eligibility and the approved installation booking procedure."),
-)
-
 
 def read_source(path):
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -186,57 +118,11 @@ def resolve_reference(email_id, references, tickets, as_of):
         "ticket": identifier,
         "label": f"unverified, as of {as_of:%H:%M}" if as_of is not None else "unverified, export time unavailable",
         "as_of": as_of.isoformat() if as_of is not None else None,
-        **{field: ticket[field] if isinstance(ticket.get(field), str) else None
-           for field in ("status", "visit_date", "slot")},
     }
+    for field in ("status", "visit_date", "slot"):
+        value = ticket.get(field)
+        preview[field] = value if isinstance(value, str) else None
     return "present_unverified", evidence, preview
-
-
-def is_status_question(question):
-    if question in STATUS_QUESTIONS:
-        return True
-
-    if question.startswith(("when is ", "when will ")):
-        detail = question.split(" ", 2)[2]
-        if detail.startswith(("my ", "the ")):
-            detail = detail.split(" ", 1)[1]
-        topic, _, action = detail.partition(" ")
-        return topic in SERVICE_TOPICS and action in {"", "happen", "arrive", "come"}
-
-    for opening in ("please ", "could you ", "can you "):
-        if question.startswith(opening):
-            question = question.removeprefix(opening)
-            break
-    for request in ("confirm ", "share ", "check ", "tell me "):
-        if question.startswith(request):
-            detail = question.removeprefix(request).removeprefix("the ")
-            return detail in STATUS_DETAILS
-    return False
-
-
-def without_question_punctuation(text):
-    return text[:-1] if text.endswith(("?", ".")) else text
-
-
-def simple_status_request(email):
-    subject = " ".join(REFERENCE.sub("<ref>", email["subject"]).split())
-    if subject:
-        heading = SUBJECT_TICKET.sub("", without_question_punctuation(subject)).lower()
-        if heading not in STATUS_HEADINGS and not is_status_question(heading):
-            return False
-
-    body = " ".join(REFERENCE.sub("<ref>", email["body"]).split())
-    body = GREETING.sub("", body)
-    for context in (SIGN_OFF, WORK_CONTEXT, BOOKING_CONTEXT):
-        body = context.sub("", body)
-    body = without_question_punctuation(body)
-    if SCHEDULE_QUESTION.fullmatch(body):
-        return True
-
-    question, used_leading_ticket = LEADING_TICKET.subn("", body)
-    if not used_leading_ticket:
-        question = TRAILING_TICKET.sub("", question)
-    return is_status_question(question.lower())
 
 
 def service_review(email, email_id, index, state):
@@ -274,19 +160,22 @@ def service_review(email, email_id, index, state):
 
 def process_email(email, email_id, index, state):
     text = email["subject"] + "\n" + email["body"]
-    for pattern, intent, queue, flag, reason in REVIEW_RULES:
-        if re.search(pattern, text, re.I):
-            return result(email_id, index, intent, queue, "ESCALATE", reason, (flag,))
-    if (email["subject"].strip().casefold() == "partnership"
-            and re.search(r"\bwe run\b.*\bshow you\b", email["body"], re.I | re.S)):
-        if CUSTOMER_PROBLEM.search(text):
+    text_words = words(text)
+    rule = matching_review_rule(text, text_words)
+    if rule:
+        return result(email_id, index, rule["intent"], rule["queue"], "ESCALATE", rule["reason"], (rule["flag"],))
+
+    service_language = contains_phrase(text_words, SERVICE_WORDS)
+    body_words = words(email["body"])
+    if email["subject"].strip().casefold() == "partnership" and has_sales_intro(body_words):
+        if contains_phrase(text_words, CUSTOMER_WORDS):
             return result(email_id, index, "possible_customer_issue", "general_review", "ESCALATE",
                           "Review the product or problem mentioned alongside the sales language.",
                           ("possible_customer_issue",))
-        if state == "absent" and not SERVICE_LANGUAGE.search(text) and SALES_OFFER.search(email["body"]):
+        if state == "absent" and not service_language and contains_phrase(body_words, SALES_PHRASES):
             return result(email_id, index, "sales_solicitation", "outside_support", "NO_REPLY",
                           "The email pitches a vendor product and has no customer service request.")
-    if state != "absent" or SERVICE_LANGUAGE.search(text):
+    if state != "absent" or service_language:
         return service_review(email, email_id, index, state)
     return result(email_id, index, "other", "general_review", "ESCALATE",
                   "Staff should assess the request and decide the next step.", ("manual_classification",))
@@ -303,13 +192,13 @@ def process_inbox(inbox, tickets, as_of):
             email_id = f"@row-{index}"
             while email_id in reserved:
                 email_id = "@" + email_id
-            results.append(result(email_id, index, "invalid_message", "general_review", "ESCALATE",
-                                  "The source ID is missing or duplicated. Review the cited source row.",
-                                  ("invalid_message_id",)))
+            row = result(email_id, index, "invalid_message", "general_review", "ESCALATE",
+                         "The source ID is missing or duplicated. Review the cited source row.",
+                         ("invalid_message_id",))
         elif not valid_message(email):
-            results.append(result(email_id, index, "invalid_message", "general_review", "ESCALATE",
-                                  "The message content or timestamp is invalid. Review the cited source row.",
-                                  ("invalid_message_fields",)))
+            row = result(email_id, index, "invalid_message", "general_review", "ESCALATE",
+                         "The message content or timestamp is invalid. Review the cited source row.",
+                         ("invalid_message_fields",))
         else:
             references = find_references(email)
             state, evidence, preview = resolve_reference(email_id, references, tickets, as_of)
@@ -321,7 +210,7 @@ def process_inbox(inbox, tickets, as_of):
                     earlier = seen_references.setdefault(digits, [])
                     row["prior_same_reference"] = earlier.copy()
                     earlier.append(email_id)
-            results.append(row)
+        results.append(row)
     return {
         "summary": {
             "input_count": len(inbox),

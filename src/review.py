@@ -131,23 +131,27 @@ def run_review(connection, snapshot, inbox, report):
                 "SELECT email_id, action FROM review_events WHERE snapshot = ? ORDER BY event_id", (snapshot,)
             ))
             show_queue(messages, inbox, latest, target)
-        elif command in ("open", "history", "approve", "reject", "escalate"):
-            if target not in messages:
-                print("Choose an email ID from the queue.")
-                continue
-            row = messages[target]
-            if command == "open":
-                event = connection.execute(
-                    "SELECT action FROM review_events WHERE snapshot = ? AND email_id = ? "
-                    "ORDER BY event_id DESC LIMIT 1", (snapshot, target),
-                ).fetchone()
-                show_message(row, inbox[row["source_row"] - 1], event[0] if event else "pending")
-            elif command == "history":
-                show_history(connection, snapshot, target)
-            else:
-                record_decision(connection, snapshot, row, command)
-        elif expression:
-            print(COMMANDS)
+            continue
+
+        if command not in ("open", "history", "approve", "reject", "escalate"):
+            if expression:
+                print(COMMANDS)
+            continue
+
+        row = messages.get(target)
+        if row is None:
+            print("Choose an email ID from the queue.")
+            continue
+        if command == "open":
+            event = connection.execute(
+                "SELECT action FROM review_events WHERE snapshot = ? AND email_id = ? "
+                "ORDER BY event_id DESC LIMIT 1", (snapshot, target),
+            ).fetchone()
+            show_message(row, inbox[row["source_row"] - 1], event[0] if event else "pending")
+        elif command == "history":
+            show_history(connection, snapshot, target)
+        else:
+            record_decision(connection, snapshot, row, command)
 
 
 def main():
