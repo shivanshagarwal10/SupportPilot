@@ -11,9 +11,16 @@ import tempfile
 
 REFERENCE = re.compile(r"(?<![\w-])SR(?:\s*-\s*|\s+)?([0-9]+)(?![\w-])", re.I)
 TICKET_ID = re.compile(r"SR-[0-9]{5}")
+STATUS_REQUEST = re.compile(
+    r"\b(?:status (?:update|please)|(?:service|visit|appointment) date|"
+    r"when (?:is|will) (?:my |the )?(?:service|visit|appointment|technician))\b",
+    re.I,
+)
 
 REVIEW_RULES = (
-    (r"\bburning\b|\bsmoke\b|\bsparks?\b|\belectric shock\b", "product_safety", "product_safety",
+    (r"\b(?:burning|smoke|smoking|spark(?:s|ed|ing)?|flames?|overheat(?:s|ed|ing)?|electric(?:al)? shocks?)\b"
+     r"|\b(?:caught fire|catching fire|on fire|gave (?:me|us) a shock|is (?:it|this) safe to use)\b",
+     "product_safety", "product_safety",
      "possible_safety_incident", "Prioritize staff review under the approved product safety procedure."),
     (r"\baadhaar\b|\baadhar\b|\bgovernment id\b", "sensitive_document", "privacy",
      "identity_information", "Handle the message through the approved privacy and warranty workflow."),
@@ -137,7 +144,13 @@ def process_email(email, email_id, index, ticket_counts):
             return result(email_id, index, intent, queue, "ESCALATE", reason, (flag,))
     references = find_references(email)
     if references or re.search(r"\b(?:service|technician|appointment|status|repair|support request)\b", text, re.I):
-        return service_review(email_id, index, ticket_counts, references)
+        row = service_review(email_id, index, ticket_counts, references)
+        if row["draft"] and not STATUS_REQUEST.search(text):
+            return result(email_id, index, "other", "general_review", "ESCALATE",
+                          "Read the request and verify the reference before deciding how to reply.",
+                          (*row["risk_flags"], "unclear_service_intent"),
+                          evidence=row["evidence"], reference_state=row["reference_state"])
+        return row
     if (email["subject"].strip().casefold() == "partnership"
             and re.search(r"\bwe run\b.*\bshow you\b", email["body"], re.I | re.S)):
         return result(email_id, index, "sales_solicitation", "outside_support", "NO_REPLY",

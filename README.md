@@ -50,7 +50,7 @@ Download the [63-second MP4](https://raw.githubusercontent.com/shivanshagarwal10
 
 ## How it works
 
-The input bundles an `inbox` array and `open_tickets_export.tickets`. Each inbox row has an `id`, `received` timestamp, `subject`, and `body`. The processor indexes ticket identifiers and applies routing rules to the incoming text. Exact references can be recorded as lookup leads. Status, dates, slots, products, and other export fields are excluded from the queue and drafts.
+The input bundles an `inbox` array and `open_tickets_export.tickets`. Each inbox row has an `id`, `received` timestamp, `subject`, and `body`. The processor indexes ticket identifiers and applies routing rules to the incoming text. Safety signals take priority when an email also makes a routine or financial request. A clarification draft requires a clear status or scheduling question. Exact references can be recorded as lookup leads. Status, dates, slots, products, and other export fields are excluded from the queue and drafts.
 
 Each output row has an email ID, its one-based `source_row`, intent, queue, decision, reason, risk flags, reference state, evidence, optional draft, and an `automation_candidate` flag that is always false. Evidence cites a reference found in an original subject or body. `prior_same_reference` lists IDs of earlier messages with the same complete reference among eligible service and dispatch rows. Reviewers should verify message ownership and thread history before grouping messages.
 
@@ -58,4 +58,4 @@ An invalid message still gets a review row. Missing or duplicate IDs get an `@ro
 
 This is an offline, rule-based prototype. It uses no model, network service, or credentials. It has no email-sending, ticket-update, or payment integration. Rules were tailored to this sample and can miss other phrasing, mixed requests, and languages. The export is a static view, and there are no verified sender, ownership, or thread fields.
 
-**Next improvement** — Add an ownership-checked lookup in the service system. For an approved pilot, use the authenticated account identifier and ticket reference to verify ownership and retrieve the latest publishable appointment fields. Keep clarification and staff review as fallbacks.
+**Next improvement** — Ask the support team to label a fresh batch, including urgent reports with unfamiliar wording and messages covering more than one issue. Check missed urgent cases before expanding the pilot. An ownership-checked service lookup would then let reviewers use current appointment details for routine replies.
