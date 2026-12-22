@@ -1,0 +1,490 @@
+{
+  "summary": {
+    "input_count": 24,
+    "output_count": 24,
+    "decisions": {
+      "ESCALATE": 12,
+      "NEEDS_INFORMATION": 11,
+      "NO_REPLY": 1
+    },
+    "draft_count": 2,
+    "sent_count": 0
+  },
+  "messages": [
+    {
+      "email_id": "m01",
+      "source_row": 1,
+      "intent": "technician_follow_up",
+      "queue": "dispatch",
+      "decision": "ESCALATE",
+      "reason": "Check the live dispatch record and contact history before replying about arrival.",
+      "risk_flags": [
+        "live_eta_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m02",
+      "source_row": 2,
+      "intent": "refund",
+      "queue": "refunds",
+      "decision": "ESCALATE",
+      "reason": "Check the return and payment systems before responding about the refund.",
+      "risk_flags": [
+        "payment_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m03",
+      "source_row": 3,
+      "intent": "repeat_repair_complaint",
+      "queue": "complaints",
+      "decision": "ESCALATE",
+      "reason": "Review the repeat service complaint and any escalation already in progress.",
+      "risk_flags": [
+        "repeat_or_legal_complaint"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m04",
+      "source_row": 4,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m04",
+          "field": "body",
+          "value": "SR-40130"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m05",
+      "source_row": 5,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m05",
+          "field": "body",
+          "value": "SR-40087"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m06",
+      "source_row": 6,
+      "intent": "supplier_invoice",
+      "queue": "accounts_payable",
+      "decision": "ESCALATE",
+      "reason": "Send the invoice reminder to accounts payable for verification.",
+      "risk_flags": [
+        "supplier_payment"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m07",
+      "source_row": 7,
+      "intent": "technician_follow_up",
+      "queue": "dispatch",
+      "decision": "ESCALATE",
+      "reason": "Check the live dispatch record and contact history before replying about arrival.",
+      "risk_flags": [
+        "live_eta_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [
+        "m01"
+      ],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m08",
+      "source_row": 8,
+      "intent": "sensitive_document",
+      "queue": "privacy",
+      "decision": "ESCALATE",
+      "reason": "Handle the message through the approved privacy and warranty workflow.",
+      "risk_flags": [
+        "identity_information"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m09",
+      "source_row": 9,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m09",
+          "field": "body",
+          "value": "SR-40155"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m10",
+      "source_row": 10,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m10",
+          "field": "body",
+          "value": "SR-40102"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m11",
+      "source_row": 11,
+      "intent": "product_safety",
+      "queue": "product_safety",
+      "decision": "ESCALATE",
+      "reason": "Prioritize staff review under the approved product safety procedure.",
+      "risk_flags": [
+        "possible_safety_incident"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m12",
+      "source_row": 12,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m12",
+          "field": "body",
+          "value": "SR-40099"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m13",
+      "source_row": 13,
+      "intent": "cancellation",
+      "queue": "service_changes",
+      "decision": "ESCALATE",
+      "reason": "Verify authorization and handle the cancellation through the service workflow.",
+      "risk_flags": [
+        "action_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m14",
+      "source_row": 14,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The service reference is incomplete.",
+      "risk_flags": [
+        "incomplete_reference"
+      ],
+      "reference_state": "incomplete",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m14",
+          "field": "body",
+          "value": "SR-4011"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": "Could you share the complete service request number so we can check your request?",
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m15",
+      "source_row": 15,
+      "intent": "technician_follow_up",
+      "queue": "dispatch",
+      "decision": "ESCALATE",
+      "reason": "Check the live dispatch record and contact history before replying about arrival.",
+      "risk_flags": [
+        "live_eta_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [
+        "m01",
+        "m07"
+      ],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m16",
+      "source_row": 16,
+      "intent": "sales_solicitation",
+      "queue": "outside_support",
+      "decision": "NO_REPLY",
+      "reason": "The email pitches a vendor product and has no customer service request.",
+      "risk_flags": [],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m17",
+      "source_row": 17,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m17",
+          "field": "body",
+          "value": "SR-40144"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m18",
+      "source_row": 18,
+      "intent": "refund",
+      "queue": "refunds",
+      "decision": "ESCALATE",
+      "reason": "Check the return and payment systems before responding about the refund.",
+      "risk_flags": [
+        "payment_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m19",
+      "source_row": 19,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m19",
+          "field": "body",
+          "value": "SR-40118"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m20",
+      "source_row": 20,
+      "intent": "technician_conduct",
+      "queue": "complaints",
+      "decision": "ESCALATE",
+      "reason": "Investigate the conduct and cash-payment allegation with the service team.",
+      "risk_flags": [
+        "conduct_or_payment_allegation"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m21",
+      "source_row": 21,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference is absent from this export. Verify it in the live system.",
+      "risk_flags": [
+        "reference_not_in_export"
+      ],
+      "reference_state": "not_in_export",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m21",
+          "field": "body",
+          "value": "SR-40160"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": "Could you double-check your service request number? If it’s correct, please let us know which appliance the visit is for.",
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m22",
+      "source_row": 22,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m22",
+          "field": "body",
+          "value": "SR-40099"
+        }
+      ],
+      "prior_same_reference": [
+        "m12"
+      ],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m23",
+      "source_row": 23,
+      "intent": "installation_booking",
+      "queue": "installation",
+      "decision": "ESCALATE",
+      "reason": "Check retailer eligibility and the approved installation booking procedure.",
+      "risk_flags": [
+        "booking_policy_unverified"
+      ],
+      "reference_state": "not_checked",
+      "evidence": [],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m24",
+      "source_row": 24,
+      "intent": "service_status",
+      "queue": "service",
+      "decision": "NEEDS_INFORMATION",
+      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "risk_flags": [
+        "ownership_unverified",
+        "snapshot_only"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m24",
+          "field": "body",
+          "value": "sr 40133"
+        }
+      ],
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    }
+  ]
+}
