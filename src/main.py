@@ -14,18 +14,27 @@ TICKET_ID = re.compile(r"SR-[0-9]{5}")
 SERVICE_LANGUAGE = re.compile(r"\b(?:service|technician|appointment|status|repair|support request)\b", re.I)
 CUSTOMER_PROBLEM = re.compile(
     r"\b(?:product|appliance|fridge|refrigerator|air conditioner|air fryer|microwave|oven|"
-    r"washing machine|washer|dryer|dishwasher|geyser|mixer|water purifier|stove|plug|socket|"
-    r"problem|issue|fault|defect|broken|damaged|leaks?|complaint|injur(?:y|ed)|"
+    r"washing machine|washer|dryer|dishwasher|geyser|mixer|water purifier|stove|plug|socket|coolers?|"
+    r"problem|issue|fault|defect|broken|damaged|leaks?|complaint|injur(?:y|ed)|sick|"
     r"(?:doesn['’]t|didn['’]t|stopped) work(?:ing)?)\b", re.I,
 )
-STATUS_SUBJECT = re.compile(
-    r"(?:service(?: request)?|(?:service request )?status(?: update(?: needed)?| please)?|"
-    r"(?:service|visit|appointment) date)(?: (?:for )?(?:ticket )?<ref>)?[?.]?", re.I,
+STATUS_ASK = (
+    r"(?:status(?: please)?|any update|(?:please |(?:could|can) you )?(?:confirm|share|check|tell me) "
+    r"(?:the )?(?:status|(?:visit |service |appointment )?date)|"
+    r"when (?:is|will) (?:my |the )?(?:service|visit|appointment|technician)(?: happen| arrive| come)?|"
+    r"is it (?:confirmed for )?(?:today|tomorrow)(?: or not)?|kab hoga(?: please batao)?)"
 )
-STATUS_ASK = (r"(?:status(?: please)?|(?:please )?(?:confirm|share|check) (?:the )?(?:status|visit date)|"
-              r"when (?:is|will) (?:my |the )?(?:service|visit|appointment|technician)(?: happen| arrive| come)?)")
+TICKET_PHRASE = r"(?:(?:my )?ticket |(?:my )?service(?: request)? )?<ref>"
+BOOKING_DAY = r"(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|today|tomorrow|yesterday)"
+STATUS_SUBJECT = re.compile(
+    rf"(?:service(?: request)?|(?:service request )?status(?: update(?: needed)?| please| of my service request)?|"
+    rf"(?:service|visit|appointment) date|technician visit|{STATUS_ASK})"
+    rf"(?: (?:for )?{TICKET_PHRASE})?[?.]?", re.I,
+)
 STATUS_BODY = re.compile(
-    rf"(?:(?:ticket )?<ref>\s*[,.:]?\s*{STATUS_ASK}|{STATUS_ASK}(?: (?:for|of) (?:ticket )?<ref>)?)[?.]?",
+    rf"(?:(?:hi|hello)[,!.]? )?(?:{TICKET_PHRASE}(?: again)?\s*[-,.:]?\s+{STATUS_ASK}|"
+    rf"{STATUS_ASK}(?: (?:for|of) {TICKET_PHRASE})?)[?.]?"
+    rf"(?:[,.]? (?:it was )?booked on {BOOKING_DAY}[.]?)?(?: (?:thanks|thank you)[!.]?)?",
     re.I,
 )
 
@@ -35,6 +44,7 @@ PRIORITY_BY_QUEUE = {
     "privacy": "urgent",
     "service_changes": "urgent",
     "dispatch": "urgent",
+    "general_review": "urgent",
     "accounts_payable": "low",
     "outside_support": "low",
 }
@@ -45,6 +55,8 @@ REVIEW_RULES = (
      r"|\b(?:caught fire|catching fire|on fire|explod(?:e[ds]?|ing)|explosion|"
      r"gas (?:smell|leak)|smell(?:ed|s|ing)? (?:of |like )?gas|melt(?:ed|ing) (?:power )?(?:plug|socket)|"
      r"(?:plug|socket) melt(?:ed|ing)|gave (?:me|us) a shock|shocked (?:me|us|my \w+)|"
+     r"(?:giv(?:es|ing)|gave) (?:an? )?(?:electric(?:al)? )?current|bijli ka jhatka(?: laga)?|"
+     r"(?:got|was|were) (?:hurt|injured)|made (?:me|us|my \w+) sick|"
      r"dhu(?:a|aa)n? aa raha hai|is (?:it|this) safe to use)\b",
      "product_safety", "product_safety",
      "possible_safety_incident", "Prioritize staff review under the approved product safety procedure."),
@@ -176,6 +188,10 @@ def service_review(email, email_id, index, state):
     if state == "multiple":
         return result(*base, "ESCALATE", "Review the different service references in the email.",
                       ("ambiguous_reference",))
+    if not simple_status_request(email):
+        return result(email_id, index, "other", "general_review", "ESCALATE",
+                      "Read the full message before deciding how to reply. Its wording goes beyond the routine status rules.",
+                      ("extra_or_unclear_request",))
     if state == "absent":
         return result(*base, "NEEDS_INFORMATION", "The email has no recognizable service reference.",
                       ("missing_reference",))
@@ -189,10 +205,6 @@ def service_review(email, email_id, index, state):
         return result(*base, "NEEDS_INFORMATION",
                       "The reference appears in the export. Verify the customer and current status before replying.",
                       ("ownership_unverified", "snapshot_only"))
-    if not simple_status_request(email):
-        return result(email_id, index, "other", "general_review", "ESCALATE",
-                      "Review the full message and verify the reference before deciding how to reply.",
-                      ("extra_or_unclear_request",))
     if state == "incomplete":
         return result(*base, "NEEDS_INFORMATION", "The service reference is incomplete.",
                       ("incomplete_reference",),
@@ -247,7 +259,7 @@ def process_inbox(inbox, tickets, as_of):
             state, evidence, preview = resolve_reference(email_id, references, tickets, as_of)
             row = process_email(email, email_id, index, state)
             row.update(reference_state=state, evidence=evidence, staff_ticket=preview)
-            if row["intent"] in ("service_status", "technician_follow_up") and len(references) == 1:
+            if len(references) == 1:
                 digits = next(iter(references))
                 if len(digits) == 5:
                     earlier = seen_references.setdefault(digits, [])

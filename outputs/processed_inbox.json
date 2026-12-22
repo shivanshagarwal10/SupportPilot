@@ -3,11 +3,11 @@
     "input_count": 24,
     "output_count": 24,
     "decisions": {
-      "ESCALATE": 13,
-      "NEEDS_INFORMATION": 10,
+      "ESCALATE": 14,
+      "NEEDS_INFORMATION": 9,
       "NO_REPLY": 1
     },
-    "draft_count": 1,
+    "draft_count": 2,
     "sent_count": 0
   },
   "messages": [
@@ -94,6 +94,38 @@
       "automation_candidate": false
     },
     {
+      "email_id": "m04",
+      "source_row": 4,
+      "intent": "other",
+      "queue": "general_review",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Read the full message before deciding how to reply. Its wording goes beyond the routine status rules.",
+      "risk_flags": [
+        "extra_or_unclear_request"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m04",
+          "field": "body",
+          "value": "SR-40130"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40130",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "unassigned",
+        "visit_date": null,
+        "slot": null
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
       "email_id": "m07",
       "source_row": 7,
       "intent": "technician_follow_up",
@@ -154,6 +186,38 @@
         "status": "awaiting_documents",
         "visit_date": null,
         "slot": null
+      },
+      "prior_same_reference": [],
+      "draft": null,
+      "automation_candidate": false
+    },
+    {
+      "email_id": "m12",
+      "source_row": 12,
+      "intent": "other",
+      "queue": "general_review",
+      "priority": "urgent",
+      "decision": "ESCALATE",
+      "reason": "Read the full message before deciding how to reply. Its wording goes beyond the routine status rules.",
+      "risk_flags": [
+        "extra_or_unclear_request"
+      ],
+      "reference_state": "present_unverified",
+      "evidence": [
+        {
+          "source": "inbox",
+          "email_id": "m12",
+          "field": "body",
+          "value": "SR-40099"
+        }
+      ],
+      "staff_ticket": {
+        "ticket": "SR-40099",
+        "label": "unverified, as of 07:00",
+        "as_of": "2026-12-11T07:00:00+05:30",
+        "status": "scheduled",
+        "visit_date": "2026-12-12",
+        "slot": "10:00-13:00"
       },
       "prior_same_reference": [],
       "draft": null,
@@ -277,39 +341,6 @@
       "automation_candidate": false
     },
     {
-      "email_id": "m04",
-      "source_row": 4,
-      "intent": "service_status",
-      "queue": "service",
-      "priority": "normal",
-      "decision": "NEEDS_INFORMATION",
-      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
-      "risk_flags": [
-        "ownership_unverified",
-        "snapshot_only"
-      ],
-      "reference_state": "present_unverified",
-      "evidence": [
-        {
-          "source": "inbox",
-          "email_id": "m04",
-          "field": "body",
-          "value": "SR-40130"
-        }
-      ],
-      "staff_ticket": {
-        "ticket": "SR-40130",
-        "label": "unverified, as of 07:00",
-        "as_of": "2026-12-11T07:00:00+05:30",
-        "status": "unassigned",
-        "visit_date": null,
-        "slot": null
-      },
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
       "email_id": "m05",
       "source_row": 5,
       "intent": "service_status",
@@ -409,48 +440,15 @@
       "automation_candidate": false
     },
     {
-      "email_id": "m12",
-      "source_row": 12,
+      "email_id": "m14",
+      "source_row": 14,
       "intent": "service_status",
       "queue": "service",
       "priority": "normal",
       "decision": "NEEDS_INFORMATION",
-      "reason": "The reference appears in the export. Verify the customer and current status before replying.",
+      "reason": "The service reference is incomplete.",
       "risk_flags": [
-        "ownership_unverified",
-        "snapshot_only"
-      ],
-      "reference_state": "present_unverified",
-      "evidence": [
-        {
-          "source": "inbox",
-          "email_id": "m12",
-          "field": "body",
-          "value": "SR-40099"
-        }
-      ],
-      "staff_ticket": {
-        "ticket": "SR-40099",
-        "label": "unverified, as of 07:00",
-        "as_of": "2026-12-11T07:00:00+05:30",
-        "status": "scheduled",
-        "visit_date": "2026-12-12",
-        "slot": "10:00-13:00"
-      },
-      "prior_same_reference": [],
-      "draft": null,
-      "automation_candidate": false
-    },
-    {
-      "email_id": "m14",
-      "source_row": 14,
-      "intent": "other",
-      "queue": "general_review",
-      "priority": "normal",
-      "decision": "ESCALATE",
-      "reason": "Review the full message and verify the reference before deciding how to reply.",
-      "risk_flags": [
-        "extra_or_unclear_request"
+        "incomplete_reference"
       ],
       "reference_state": "incomplete",
       "evidence": [
@@ -463,7 +461,7 @@
       ],
       "staff_ticket": null,
       "prior_same_reference": [],
-      "draft": null,
+      "draft": "Could you share the complete service request number so we can check your request?",
       "automation_candidate": false
     },
     {
